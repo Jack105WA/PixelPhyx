@@ -72,3 +72,11 @@ No application source code was changed in this documentation bootstrap.
 - Seed placement searches through up to eight grass cells for the underlying soil, so planting works on established grassy ground.
 - Kept the behavior inside the existing Life module and synchronized the online TypeScript/JavaScript and standalone offline runtime.
 - Runtime browser and offline-file smoke tests remain pending.
+
+
+## 2026-11-21 — Grass removed from placeable materials
+
+- Removed the Grass material (ID 34) from the selectable Materials palette and custom-material particle picker, which is derived from that palette.
+- Kept grass IDs, colors, growth logic, rendering, seed traversal, and soil interactions intact so vegetation continues to grow procedurally without direct placement.
+- Updated the online TypeScript and JavaScript runtime sources. Offline output is generated from the shared JavaScript runtime by the existing offline build workflow.
+- Browser and offline runtime smoke tests remain pending.
