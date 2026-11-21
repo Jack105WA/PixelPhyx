@@ -10,7 +10,6 @@ const bySeed=new Map(LIFE_MATERIALS.map(p=>[p.seedId,p]));
 const byPlant=new Map(LIFE_MATERIALS.map(p=>[p.plantId,p]));
 const EMPTY=0,WATER=2,FIRE=5,SOIL=28;
 function noise(x,y,tick,salt=0){let v=(Math.imul(x+1,0x9e3779b1)^Math.imul(y+1,0x85ebca6b)^tick^salt)>>>0;v^=v>>>16;v=Math.imul(v,0x7feb352d)>>>0;v^=v>>>15;v=Math.imul(v,0x846ca68b)>>>0;v^=v>>>16;return v/0xffffffff}
-function swapState(cells,age,wetness,a,b){const c=cells[a];cells[a]=cells[b];cells[b]=c;let v=age[a];age[a]=age[b];age[b]=v;v=wetness[a];wetness[a]=wetness[b];wetness[b]=v}
 function add(cells,age,x,y,id,w,h){if(x<0||x>=w||y<0||y>=h)return false;const i=y*w+x;if(cells[i]!==EMPTY)return false;cells[i]=id;age[i]=0;return true}
 function soilMoisture(cells,wetness,w,h){
  const len=Math.min(cells.length,wetness.length,w*h);
@@ -206,29 +205,24 @@ function spreadPlantSeeds(cells,age,wetness,x,y,p,w,h,tick){
  }
 }
 export function createLifeSystem(){
- let seedBurrowDepth=new Uint8Array(0);
  function step({cells,age,wetness,width,height,tick,ambient=20}){
   const length=Math.min(cells.length,age.length,wetness.length,width*height);
-  if(seedBurrowDepth.length!==length)seedBurrowDepth=new Uint8Array(length);
   soilMoisture(cells,wetness,width,height);
   stepGrass(cells,age,wetness,width,height,tick,ambient);
-  // Seeds settle, burrow into loose soil, then germinate only in damp earth.
+  // Seeds pass through foliage and loose air, but stop at the first soil surface.
+  // This keeps them close enough to the surface to germinate and send shoots upward.
   for(let y=height-1;y>=0;y--){
    const reverse=(tick+y)&1;
    for(let k=0;k<width;k++){
     const x=reverse?width-1-k:k,i=y*width+x;if(i>=length)continue;
     const p=bySeed.get(cells[i]);if(!p)continue;const below=i+width;
-    // Grass blades are foliage, not barriers: seeds push through them and the
-    // disturbed blade can regrow from its soil cell on a later grass step.
-    if(y+1<height&&(cells[below]===GRASS||cells[below]===GRASS_TIP)){
-     cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;seedBurrowDepth[below]=seedBurrowDepth[i];seedBurrowDepth[i]=0;continue;
+    if(y+1<height&&(cells[below]===GRASS||cells[below]===GRASS_TIP||cells[below]===EMPTY)){
+     cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;continue;
     }
-    if(y+1<height&&cells[below]===EMPTY){cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;seedBurrowDepth[below]=seedBurrowDepth[i];seedBurrowDepth[i]=0;continue}
-    if(y+1<height&&cells[below]===SOIL&&y>0&&seedBurrowDepth[i]<2&&(cells[i-width]===EMPTY||cells[i-width]===SOIL)&&noise(x,y,tick,p.seedId)<.82){swapState(cells,age,wetness,i,below);seedBurrowDepth[below]=seedBurrowDepth[i]+1;seedBurrowDepth[i]=0;continue}
     const support=y+1<height?cells[below]:FIRE;
     const buried=support===SOIL||(y>0&&cells[i-width]===SOIL)||((x>0&&cells[i-1]===SOIL)||(x+1<width&&cells[i+1]===SOIL));
     if(buried&&moistureNear(cells,wetness,x,y,width,height,3)&&age[i]<65535)age[i]++;
-    if(buried&&age[i]>=90){cells[i]=p.plantId;age[i]=0;wetness[i]=Math.max(wetness[i]||0,.18);seedBurrowDepth[i]=0;if(y+1<height&&cells[below]===SOIL){cells[below]=p.plantId;age[below]=0;wetness[below]=Math.max(wetness[below]||0,.18)}}
+    if(buried&&age[i]>=90){cells[i]=p.plantId;age[i]=0;wetness[i]=Math.max(wetness[i]||0,.18);if(y+1<height&&cells[below]===SOIL){cells[below]=p.plantId;age[below]=0;wetness[below]=Math.max(wetness[below]||0,.18)}}
    }
   }
   // Tips grow slowly and pause whenever the surrounding soil is dry.
