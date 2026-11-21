@@ -226,7 +226,7 @@ export function createLifeSystem(){
     if(y+1<height&&cells[below]===EMPTY){cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;seedBurrowDepth[below]=seedBurrowDepth[i];seedBurrowDepth[i]=0;continue}
     if(y+1<height&&cells[below]===SOIL&&y>0&&seedBurrowDepth[i]<2&&(cells[i-width]===EMPTY||cells[i-width]===SOIL)&&noise(x,y,tick,p.seedId)<.82){swapState(cells,age,wetness,i,below);seedBurrowDepth[below]=seedBurrowDepth[i]+1;seedBurrowDepth[i]=0;continue}
     const support=y+1<height?cells[below]:FIRE;
-    const buried=support===SOIL||((x>0&&cells[i-1]===SOIL)||(x+1<width&&cells[i+1]===SOIL));
+    const buried=support===SOIL||(y>0&&cells[i-width]===SOIL)||((x>0&&cells[i-1]===SOIL)||(x+1<width&&cells[i+1]===SOIL));
     if(buried&&moistureNear(cells,wetness,x,y,width,height,3)&&age[i]<65535)age[i]++;
     if(buried&&age[i]>=90){cells[i]=p.plantId;age[i]=0;wetness[i]=Math.max(wetness[i]||0,.18);seedBurrowDepth[i]=0;if(y+1<height&&cells[below]===SOIL){cells[below]=p.plantId;age[below]=0;wetness[below]=Math.max(wetness[below]||0,.18)}}
    }
