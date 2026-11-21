@@ -218,6 +218,11 @@ export function createLifeSystem(){
    for(let k=0;k<width;k++){
     const x=reverse?width-1-k:k,i=y*width+x;if(i>=length)continue;
     const p=bySeed.get(cells[i]);if(!p)continue;const below=i+width;
+    // Grass blades are foliage, not barriers: seeds push through them and the
+    // disturbed blade can regrow from its soil cell on a later grass step.
+    if(y+1<height&&(cells[below]===GRASS||cells[below]===GRASS_TIP)){
+     cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;seedBurrowDepth[below]=seedBurrowDepth[i];seedBurrowDepth[i]=0;continue;
+    }
     if(y+1<height&&cells[below]===EMPTY){cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;seedBurrowDepth[below]=seedBurrowDepth[i];seedBurrowDepth[i]=0;continue}
     if(y+1<height&&cells[below]===SOIL&&y>0&&seedBurrowDepth[i]<2&&(cells[i-width]===EMPTY||cells[i-width]===SOIL)&&noise(x,y,tick,p.seedId)<.82){swapState(cells,age,wetness,i,below);seedBurrowDepth[below]=seedBurrowDepth[i]+1;seedBurrowDepth[i]=0;continue}
     const support=y+1<height?cells[below]:FIRE;
