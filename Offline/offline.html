@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="pixelphyx-offline-build" content="d5c2f126da65972b">
+<meta name="pixelphyx-offline-build" content="d27eabfc6ac74104">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10151e">
@@ -683,7 +683,6 @@ const materials=[
  {id:16,name:'Charcoal',icon:'▪',color:'#34363a',rgb:[52,54,58],type:'powder'},
  {id:17,name:'Fuse',icon:'━',color:'#d68b48',rgb:[214,139,72],type:'solid'},
  {id:28,name:'Soil',icon:'▧',color:'#79543b',rgb:[121,84,59],type:'powder'},
- {id:34,name:'Grass',icon:'♧',color:'#489e3f',rgb:[72,158,63],type:'solid'}
 ];
 let colorLut=new Uint8Array(256*3);
 let simulationTick=0,cells=new Uint8Array(N),updated=new Uint8Array(N),movementBlocks=new Uint8Array(N),airborneParticles=[],movingParticles=[],moveByDestination=new Int32Array(N),movingDestinations=new Uint8Array(N),particleVelocityX=new Float32Array(N),particleVelocityY=new Float32Array(N),cellRenderAlpha=1,running=true,selected=1,tool='draw',brush=5,gravity=1,speed=1,ambient=20;
