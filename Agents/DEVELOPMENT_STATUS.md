@@ -30,3 +30,9 @@ Status definitions are authoritative in the root `AGENTS.md`. In particular, `CO
 - No local Rust, TypeScript, browser, offline, or multiplayer tests were run during this documentation-only change.
 
 Update this table after each meaningful implementation or test. Do not promote a row to `COMPLETED` without verified tests.
+
+
+## 2026-11-21 icon update
+
+- Manage and TNT SVG assets are wired into the online UI and offline build source.
+- Offline generation is expected to run through the existing workflow; browser and `file://` visual checks remain required before marking the icon integration fully verified.

@@ -26,6 +26,8 @@ The server in `Server/` is a separate relay and local hosting package. It downlo
 
 ## Recently observed work
 
+- The custom-material manager button uses `assets/Manage.svg`, and the TNT material tile uses `assets/elements/tnt.svg`. The offline generator embeds both SVGs so the standalone `file://` build remains self-contained.
+
 - Toolbar tools are icon-only, with their names supplied as tooltips. The latest observed change replaced custom tooltip rendering with native browser tooltips to match the unit switcher.
 - Life/vegetation support is implemented in `Website/js/life.ts`, including multiple plant types and soil/grass behavior. Treat ongoing procedural growth tuning as work that may need more testing.
 - Rust/WASM owns major simulation and rendering work: chemistry, particle movement, rope stepping, rigid bodies, pixel rendering/compositing, pointer-to-grid mapping, and brush rasterization.

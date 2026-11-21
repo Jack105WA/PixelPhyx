@@ -12,7 +12,7 @@ This document describes the repository layout observed on `main`. Update it when
 │       └── pages.yml
 ├── AGENTS.md
 ├── Agents/                       # Agent/developer context and architecture docs
-├── assets/                       # Shared SVG and font assets
+├── assets/                       # Shared SVG, font, and material/tool icon assets
 ├── Offline/
 │   ├── PixelPhyx-Offline-Loader.html
 │   ├── build-offline.mjs

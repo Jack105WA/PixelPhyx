@@ -47,7 +47,7 @@ const materials=[
  {id:9,name:'Smoke',icon:'☁',color:'#66717d',rgb:[102,113,125],type:'gas'},
  {id:10,name:'Ice',icon:'❄',color:'#9de8f2',rgb:[157,232,242],type:'solid'},
  {id:11,name:'Lava',icon:'◈',color:'#ff4d1c',rgb:[255,77,28],type:'liquid'},
- {id:12,name:'TNT',icon:'✹',color:'#d64b50',rgb:[214,75,80],type:'solid'},
+ {id:12,name:'TNT',icon:'✹',image:'./assets/elements/tnt.svg',color:'#d64b50',rgb:[214,75,80],type:'solid'},
  {id:14,name:'Salt',icon:'✧',color:'#e8e8d9',rgb:[232,232,217],type:'powder'},
  {id:15,name:'Glass',icon:'◇',color:'#b8dce8',rgb:[184,220,232],type:'solid'},
  {id:16,name:'Charcoal',icon:'▪',color:'#34363a',rgb:[52,54,58],type:'powder'},
@@ -128,10 +128,10 @@ function openCustomMaterialManager(){
  file.addEventListener('change',async()=>{const f=file.files?.[0];if(!f)return;try{const parsed=JSON.parse(await f.text()),incoming=Array.isArray(parsed)?parsed:parsed.materials;if(!Array.isArray(incoming))throw new Error('JSON must contain a materials array.');let added=0;for(const raw of incoming){if(!raw||typeof raw.name!=='string'||!Array.isArray(raw.rgb)||raw.rgb.length!==3||!['gas','liquid','solid'].includes(raw.state))continue;const id=nextCustomMaterialId();if(id<40)break;const def={...raw,id,particles:Array.isArray(raw.particles)?raw.particles.filter(x=>Number.isInteger(x)&&x>=1&&x<=255&&x!==id):[]};if(addCustomMaterial(def,false))added++}saveCustomMaterials();draw();alert(added?'Imported '+added+' custom material(s).':'No valid materials found.')}catch(error){alert('Import failed: '+error.message)}file.value=''});
  draw()
 }
-const manageButton=document.querySelector('#createMaterial');manageButton.querySelector('.mico').textContent='⚙';manageButton.querySelector('.mname').textContent='Manage';manageButton.setAttribute('aria-label','Manage custom materials');manageButton.addEventListener('click',openCustomMaterialManager);loadCustomMaterials();
+const manageButton=document.querySelector('#createMaterial');manageButton.querySelector('.mico').innerHTML='<img class="material-icon-image" src="./assets/Manage.svg" alt="">';manageButton.querySelector('.mname').textContent='Manage';manageButton.setAttribute('aria-label','Manage custom materials');manageButton.addEventListener('click',openCustomMaterialManager);loadCustomMaterials();
 
 const matEl=document.querySelector('#materials');
-materials.forEach(m=>{const b=document.createElement('button');b.className='material'+(m.id===selected?' active':'');b.innerHTML='<span class="mico" style="color:'+m.color+'">'+m.icon+'</span><span class="mname">'+m.name+'</span>';b.title=m.name+' · '+m.type;b.onclick=()=>{selected=m.id;document.querySelectorAll('.material').forEach(x=>x.classList.remove('active'));b.classList.add('active')};matEl.append(b)});
+materials.forEach(m=>{const b=document.createElement('button');b.className='material'+(m.id===selected?' active':'');const icon=m.image?'<img class="material-icon-image" src="'+m.image+'" alt="">':m.icon;b.innerHTML='<span class="mico" style="color:'+m.color+'">'+icon+'</span><span class="mname">'+m.name+'</span>';b.title=m.name+' · '+m.type;b.onclick=()=>{selected=m.id;document.querySelectorAll('.material').forEach(x=>x.classList.remove('active'));b.classList.add('active')};matEl.append(b)});
 document.querySelector('#materialCount').textContent=materials.length+' TYPES';
 const lifeSeedsEl=document.querySelector('#lifeSeeds');
 for(const plant of LIFE_MATERIALS){

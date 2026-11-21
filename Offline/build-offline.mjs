@@ -5,7 +5,11 @@ import vm from 'node:vm';
 const websiteDir = 'Website/';
 const offlineDir = 'Offline/';
 const pencilSvg = await readFile('assets/pencil.svg', 'utf8');
+const manageSvg = await readFile('assets/Manage.svg', 'utf8');
+const tntSvg = await readFile('assets/elements/tnt.svg', 'utf8');
 const pencilDataUrl = 'data:image/svg+xml,' + encodeURIComponent(pencilSvg);
+const manageDataUrl = 'data:image/svg+xml,' + encodeURIComponent(manageSvg);
+const tntDataUrl = 'data:image/svg+xml,' + encodeURIComponent(tntSvg);
 const asepriteFont = await readFile('assets/aseprite.otf.woff2');
 const read = path => readFile(websiteDir + path, 'utf8');
 
@@ -56,7 +60,11 @@ const multiplayerImportMatches = [...mainStart.matchAll(multiplayerImportPattern
 if (multiplayerImportMatches.length !== 1) {
   throw new Error(`Expected one multiplayer import for offline adaptation; found ${multiplayerImportMatches.length}. Update Offline/build-offline.mjs for the current main.js source.`);
 }
-const offlineMain = mainStart.replaceAll('../assets/pencil.svg', pencilDataUrl).replace(
+const offlineMain = mainStart
+  .replaceAll('../assets/pencil.svg', pencilDataUrl)
+  .replaceAll('./assets/Manage.svg', manageDataUrl)
+  .replaceAll('./assets/elements/tnt.svg', tntDataUrl)
+  .replace(
   multiplayerImportPattern,
   'const {createMultiplayer}=window.__pixelphyxOfflineMultiplayer'
 );
@@ -140,6 +148,8 @@ const buildId = createHash('sha256')
   .update(wasmGlueSource)
   .update(wasmBinary)
   .update(asepriteFont)
+  .update(manageSvg)
+  .update(tntSvg)
   .digest('hex')
   .slice(0, 16);
 
