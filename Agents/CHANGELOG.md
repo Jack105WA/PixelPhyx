@@ -21,3 +21,10 @@
 - Planting placement detects soil beneath up to eight grass cells, allowing seed placement on established grass.
 - Traversed grass blades are temporarily cleared and remain eligible to regrow from supported soil.
 - Updated the TypeScript and JavaScript runtimes plus the standalone offline HTML bundle.
+
+
+## 2026-11-21 — Removed placeable Grass material
+
+- Removed Grass from the selectable Materials palette and custom-material particle choices.
+- Preserved procedural grass growth, grass rendering, seed passage through grass, and all internal material ID/color handling.
+- Updated online TypeScript/JavaScript sources and the initial palette count.
