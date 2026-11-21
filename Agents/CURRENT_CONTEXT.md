@@ -80,3 +80,11 @@ No application source code was changed in this documentation bootstrap.
 - Kept grass IDs, colors, growth logic, rendering, seed traversal, and soil interactions intact so vegetation continues to grow procedurally without direct placement.
 - Updated the online TypeScript and JavaScript runtime sources. Offline output is generated from the shared JavaScript runtime by the existing offline build workflow.
 - Browser and offline runtime smoke tests remain pending.
+
+
+## 2026-11-21 — Stop seeds sinking into porous soil
+
+- Seeds now stop at the first soil contact, including soil beside an air pocket, instead of continuing down through gaps in loose terrain.
+- Germination checks moisture on the contacted soil itself (at the normal moist-soil threshold), so seeds do not depend solely on nearby standing water.
+- Grass remains pass-through foliage. Online and offline Life implementations were updated together.
+- Browser simulation testing remains pending.
