@@ -64,3 +64,11 @@ Only the following documentation files were added:
 - `Agents/CHANGELOG.md`
 
 No application source code was changed in this documentation bootstrap.
+
+
+## 2026-11-21 — Seeds pass through grass
+
+- Life seeds now move through grass blades and grass tips instead of stopping on top of the canopy. The traversed blade is cleared temporarily and can regrow from its soil base.
+- Seed placement searches through up to eight grass cells for the underlying soil, so planting works on established grassy ground.
+- Kept the behavior inside the existing Life module and synchronized the online TypeScript/JavaScript and standalone offline runtime.
+- Runtime browser and offline-file smoke tests remain pending.
