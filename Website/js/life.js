@@ -216,12 +216,24 @@ export function createLifeSystem(){
    for(let k=0;k<width;k++){
     const x=reverse?width-1-k:k,i=y*width+x;if(i>=length)continue;
     const p=bySeed.get(cells[i]);if(!p)continue;const below=i+width;
-    if(y+1<height&&(cells[below]===GRASS||cells[below]===GRASS_TIP||cells[below]===EMPTY)){
+    // Seeds pass through grass, but stop as soon as they touch soil—even
+    // beside an air pocket—so they cannot sink through porous ground.
+    if(y+1<height&&(cells[below]===GRASS||cells[below]===GRASS_TIP)){
      cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;continue;
     }
     const support=y+1<height?cells[below]:FIRE;
-    const buried=support===SOIL||(y>0&&cells[i-width]===SOIL)||((x>0&&cells[i-1]===SOIL)||(x+1<width&&cells[i+1]===SOIL));
-    if(buried&&moistureNear(cells,wetness,x,y,width,height,3)&&age[i]<65535)age[i]++;
+    const soilAbove=y>0&&cells[i-width]===SOIL;
+    const soilLeft=x>0&&cells[i-1]===SOIL;
+    const soilRight=x+1<width&&cells[i+1]===SOIL;
+    const buried=support===SOIL||soilAbove||soilLeft||soilRight;
+    const dampSoil=(support===SOIL&&(wetness[below]||0)>=.075)||
+     (soilAbove&&(wetness[i-width]||0)>=.075)||
+     (soilLeft&&(wetness[i-1]||0)>=.075)||
+     (soilRight&&(wetness[i+1]||0)>=.075);
+    if(y+1<height&&support===EMPTY&&!buried){
+     cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;continue;
+    }
+    if(buried&&(dampSoil||moistureNear(cells,wetness,x,y,width,height,3))&&age[i]<65535)age[i]++;
     if(buried&&age[i]>=90){cells[i]=p.plantId;age[i]=0;wetness[i]=Math.max(wetness[i]||0,.18);if(y+1<height&&cells[below]===SOIL){cells[below]=p.plantId;age[below]=0;wetness[below]=Math.max(wetness[below]||0,.18)}}
    }
   }
