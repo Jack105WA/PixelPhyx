@@ -590,6 +590,11 @@ function createLifeSystem(){
    for(let k=0;k<width;k++){
     const x=reverse?width-1-k:k,i=y*width+x;if(i>=length)continue;
     const p=bySeed.get(cells[i]);if(!p)continue;const below=i+width;
+    // Grass blades are foliage, not barriers: seeds push through them and the
+    // disturbed blade can regrow from its soil cell on a later grass step.
+    if(y+1<height&&(cells[below]===GRASS||cells[below]===GRASS_TIP)){
+     cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;seedBurrowDepth[below]=seedBurrowDepth[i];seedBurrowDepth[i]=0;continue;
+    }
     if(y+1<height&&cells[below]===EMPTY){cells[below]=cells[i];cells[i]=EMPTY;age[below]=age[i];age[i]=0;wetness[below]=wetness[i];wetness[i]=0;seedBurrowDepth[below]=seedBurrowDepth[i];seedBurrowDepth[i]=0;continue}
     if(y+1<height&&cells[below]===SOIL&&y>0&&seedBurrowDepth[i]<2&&(cells[i-width]===EMPTY||cells[i-width]===SOIL)&&noise(x,y,tick,p.seedId)<.82){swapState(cells,age,wetness,i,below);seedBurrowDepth[below]=seedBurrowDepth[i]+1;seedBurrowDepth[i]=0;continue}
     const support=y+1<height?cells[below]:FIRE;
@@ -804,7 +809,12 @@ function plantSeedAt(p,seedId,brushSize=brush){
  let best=null,bestScore=Infinity;
  // Prefer a clear cell directly above soil, even when the pointer is on the soil itself.
  for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
-  const x=p.x+dx,y=p.y+dy;if(!inside(x,y)||cells[idx(x,y)]!==M.EMPTY||y+1>=H||cells[idx(x,y+1)]!==28)continue;
+  const x=p.x+dx,y=p.y+dy;if(!inside(x,y)||cells[idx(x,y)]!==M.EMPTY||y+1>=H)continue;
+  // Look through a small canopy of grass so seeds can be planted directly
+  // above a grassy soil patch instead of requiring a bare soil pixel.
+  let supportY=y+1,grassDepth=0;
+  while(supportY<H&&grassDepth<8&&(cells[idx(x,supportY)]===34||cells[idx(x,supportY)]===35)){supportY++;grassDepth++}
+  if(supportY>=H||cells[idx(x,supportY)]!==28)continue;
   const distance=dx*dx+dy*dy;
   if(distance>radius*radius)continue;
   const score=distance+(wasmRandom(simulationTick,idx(x,y),seedId)*.28);
