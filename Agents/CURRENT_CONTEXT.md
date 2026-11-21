@@ -1,6 +1,6 @@
 # Current Project Context
 
-_Last reviewed: 2026-11-20 (repository snapshot: `main` at `6e85f1b7152e002fe72167c85703b2ace5a7ca6c`)._
+_Last reviewed: 2026-11-21 (repository snapshot: `main` at `49d9a25167fcbc5c9b362176344f905f2777b33f`)._
 
 ## Project
 

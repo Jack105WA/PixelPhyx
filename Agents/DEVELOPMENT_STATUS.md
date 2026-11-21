@@ -35,4 +35,4 @@ Update this table after each meaningful implementation or test. Do not promote a
 ## 2026-11-21 icon update
 
 - Manage and TNT SVG assets are wired into the online UI and offline build source.
-- Offline generation is expected to run through the existing workflow; browser and `file://` visual checks remain required before marking the icon integration fully verified.
+- Offline generation completed successfully in GitHub Actions. Website TypeScript compilation and browser JavaScript syntax validation also passed. Manual online-browser and offline `file://` visual checks remain unverified.
