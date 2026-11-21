@@ -8,7 +8,7 @@ Status definitions are authoritative in the root `AGENTS.md`. In particular, `CO
 |---|---|---|---|---|
 | Browser application shell | FUNCTIONAL | Main browser page, toolbar, side panels, canvas and dialogs exist. | Manual browser/responsive smoke test not performed in this review. | `Website/index.html` |
 | Core app orchestration | NEEDS IMPROVEMENT | Main runtime owns world state, material selection, input, simulation scheduling and integrations. | Large orchestration module; continue extracting responsibilities behind stable interfaces. TS/JS pair must stay synchronized. | `Website/js/main.ts`, `Website/js/main.js` |
-| Material system | FUNCTIONAL | Material definitions and state buffers integrate with simulation and rendering. | Verify material ID consistency across JS, Rust, offline build and multiplayer payloads after changes. | `Website/js/material-physics.ts`, `Website/js/main.ts` |
+| Material system | FUNCTIONAL | Material definitions and state buffers integrate with simulation and rendering. Grass (ID 34) is simulation-generated only and is no longer selectable from the Materials palette. | Verify material ID consistency across JS, Rust, offline build and multiplayer payloads after changes; browser palette and growth smoke tests remain pending. | `Website/js/main.ts`, `Website/js/main.js`, `Website/js/life.ts` |
 | Life and vegetation | NEEDS IMPROVEMENT | Multiple plant definitions and growth logic exist, with soil and grass material support. Seeds now pass through grass and can be planted over grassy soil. | Procedural growth, environmental conditions, spread and planting ergonomics need continued behavior testing; seed-through-grass runtime behavior still needs browser verification. | `Website/js/life.ts`, `Website/js/main.ts` |
 | Particle/grid physics | FUNCTIONAL | Rust exports particle stepping; JS integrates world orchestration and visual interpolation. | Runtime performance and edge cases not manually profiled in this review. | `Website/wasm/src/grid.rs`, `Website/wasm/src/engine.rs`, `Website/js/wasm-engine.ts` |
 | Chemistry/reactions | FUNCTIONAL | Rust chemistry module and consolidated WASM step entry point exist. | Verify reaction edge cases and state-array compatibility when changing materials. | `Website/wasm/src/chemistry.rs`, `Website/wasm/src/lib.rs` |
@@ -36,3 +36,9 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Manage and TNT SVG assets are wired into the online UI and offline build source.
 - Offline generation completed successfully in GitHub Actions. Website TypeScript compilation and browser JavaScript syntax validation also passed. Manual online-browser and offline `file://` visual checks remain unverified.
+
+
+## 2026-11-21 — Grass palette removal
+
+- Grass was removed from the placeable Materials list; automatic grass growth and its internal material ID remain enabled.
+- TypeScript/JavaScript and the static material-count placeholder were updated. Runtime browser/offline verification is pending.
