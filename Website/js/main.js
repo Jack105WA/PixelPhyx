@@ -179,7 +179,12 @@ function plantSeedAt(p,seedId,brushSize=brush){
  let best=null,bestScore=Infinity;
  // Prefer a clear cell directly above soil, even when the pointer is on the soil itself.
  for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
-  const x=p.x+dx,y=p.y+dy;if(!inside(x,y)||cells[idx(x,y)]!==M.EMPTY||y+1>=H||cells[idx(x,y+1)]!==28)continue;
+  const x=p.x+dx,y=p.y+dy;if(!inside(x,y)||cells[idx(x,y)]!==M.EMPTY||y+1>=H)continue;
+  // Look through a small canopy of grass so seeds can be planted directly
+  // above a grassy soil patch instead of requiring a bare soil pixel.
+  let supportY=y+1,grassDepth=0;
+  while(supportY<H&&grassDepth<8&&(cells[idx(x,supportY)]===34||cells[idx(x,supportY)]===35)){supportY++;grassDepth++}
+  if(supportY>=H||cells[idx(x,supportY)]!==28)continue;
   const distance=dx*dx+dy*dy;
   if(distance>radius*radius)continue;
   const score=distance+(wasmRandom(simulationTick,idx(x,y),seedId)*.28);
