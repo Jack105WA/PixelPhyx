@@ -28,3 +28,10 @@
 - Removed Grass from the selectable Materials palette and custom-material particle choices.
 - Preserved procedural grass growth, grass rendering, seed passage through grass, and all internal material ID/color handling.
 - Updated online TypeScript/JavaScript sources and the initial palette count.
+
+
+## 2026-11-21 — Stop seeds sinking into porous soil
+
+- Seeds stop at the first soil contact, including beside empty pockets, rather than falling through gaps in loose ground.
+- Seed germination checks the contacted soil's moisture directly. Grass remains pass-through foliage.
+- Updated online and offline Life implementations. Browser runtime testing remains pending.
