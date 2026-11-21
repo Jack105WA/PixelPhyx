@@ -13,3 +13,11 @@
 - Replaced the custom-material manager gear with `assets/Manage.svg`.
 - Replaced the TNT material's text glyph with `assets/elements/tnt.svg`.
 - Updated the offline generator to inline both SVGs and include them in the offline build hash.
+
+
+## 2026-11-21 — Seed traversal through grass
+
+- Seeds now pass through grass and grass-tip cells instead of treating the foliage canopy as a solid barrier.
+- Planting placement detects soil beneath up to eight grass cells, allowing seed placement on established grass.
+- Traversed grass blades are temporarily cleared and remain eligible to regrow from supported soil.
+- Updated the TypeScript and JavaScript runtimes plus the standalone offline HTML bundle.
