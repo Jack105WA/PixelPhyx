@@ -105,3 +105,10 @@ The Rust renderer derives a small brightness variation from each cell's index an
 
 - The WebSocket client rejects pending request promises when the relay sends an error, rather than leaving the UI to time out.
 - Asynchronous relay errors are also passed to the application callback so failures that occur after the initial room response (such as headless simulation startup) remain visible to the user.
+
+
+## Relay startup and website cache
+
+- The HTTP/WebSocket listener binds to the configured server address and port before the optional local website cache is downloaded or refreshed.
+- Multiplayer clients can connect while website files are downloading. The local game page returns HTTP 503 until `Server/Website` contains the required files.
+- Website download failure is logged without taking down the relay. This keeps transport availability independent from the local static-site cache.
