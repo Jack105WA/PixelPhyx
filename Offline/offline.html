@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="pixelphyx-offline-build" content="ffdec19b32d31e7e">
+<meta name="pixelphyx-offline-build" content="f83a26993b4f59de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10151e">
@@ -1271,7 +1271,7 @@ async function connectLocalServer(){
     multiplayerLoading=(async()=>{
      const {createMultiplayer}=window.__pixelphyxOfflineMultiplayer;
      multiplayer=createMultiplayer({
-      onStatus:setConnection,onLog:log,onOperation:applyOperation,onWorld:applyWorld,onRopes:applyRopeState,
+      onStatus:setConnection,onLog:log,onError:error=>alert('Multiplayer server error: '+(error?.message||String(error))),onOperation:applyOperation,onWorld:applyWorld,onRopes:applyRopeState,
       getWorld:()=>serialize(),
       getRopes:()=>({by:playerId,updatedAt:Date.now(),ropes:ropes.map(r=>({id:r.id,points:r.points.map(p=>[p.x,p.y,!!p.anchor])}))}),
       onPlayers:renderPlayers,
