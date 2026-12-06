@@ -167,7 +167,26 @@ function recordParticleMove(from,to,material,transferVelocity=true){
  }
 }
 function put(x,y,m){if(inside(x,y))cells[idx(x,y)]=m}
-function circle(x,y,r,m){wasmEngine.paint_segment(cells,x,y,x,y,r,m,W,H)}
+function clearInterpolatedParticles(x,y,r){
+ const alpha=cellRenderAlpha,limit=r+.75;
+ for(const move of movingParticles){
+  const to=move.toIndex;
+  if(to<0||to>=N)continue;
+  const px=move.fromX+(move.toX-move.fromX)*alpha;
+  const py=move.fromY+(move.toY-move.fromY)*alpha;
+  if(cells[to]!==move.material||Math.hypot(px-x,py-y)<=limit){
+   if(cells[to]===move.material){
+    cells[to]=M.EMPTY;
+    for(const key of ['wetness','heat','heatInputs','fuel','burn','age','corrosion'])materialState[key][to]=0;
+    particleVelocityX[to]=particleVelocityY[to]=0;
+   }
+   if(moveByDestination[to]>=0)moveByDestination[to]=-1;
+   movingDestinations[to]=0;
+   move.toIndex=-1;
+  }
+ }
+}
+function circle(x,y,r,m){wasmEngine.paint_segment(cells,x,y,x,y,r,m,W,H);if(m===M.EMPTY)clearInterpolatedParticles(x,y,r)}
 function drawLine(x0,y0,x1,y1,m,r=0){wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,m,W,H)}
 function canvasPoint(e){const r=canvasShell.getBoundingClientRect();const p=wasmEngine.map_pointer(e.clientX,e.clientY,r.left,r.top,r.width,r.height,W,H);return{x:p[0],y:p[1]}}
 let drawing=false,lastPoint=null,ropeStart=null,ropeDrag=null,lastSeedPlantPoint=null;
