@@ -176,3 +176,11 @@ No application source code was changed in this documentation bootstrap.
 
 
 - Follow-up: removed Playwright from `Server/package.json` and the Windows launcher's dependency checks; server updater version is now 1.3.8. The server install now needs only its WebSocket/YAML relay dependencies.
+
+
+## 2026-12-06 — Relay startup availability
+
+- The relay previously waited for the full GitHub website-tree download to finish before opening TCP port 3000. Any slow or failed website download therefore made remote WebSocket clients report connection failures even though the relay itself did not need those assets.
+- Changed `Server/server.ts` and `Server/server.js` to listen first and download/refresh `Server/Website` in the background. `/health` and `/pixelphyx` are available as soon as the listener starts; only local static game-page requests return 503 until the website cache is ready.
+- Added explicit HTTP server startup errors and a `Status: Listening` console line. Bumped server updater to 1.3.9.
+- Still requires restart of the hosted server and an actual remote `/health` plus WebSocket test. Tailscale ACLs, server power state, and network reachability cannot be verified from repository inspection.
