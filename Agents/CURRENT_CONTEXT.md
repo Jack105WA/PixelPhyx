@@ -126,3 +126,10 @@ No application source code was changed in this documentation bootstrap.
 - Carried shade values through WASM movement triples, custom-material swaps, and JavaScript physics callbacks so falling particles keep their chosen shade.
 - Updated Rust rendering exports and the main TypeScript runtime to use the stored shade for normal and interpolated rendering.
 - Multiplayer snapshots do not include this visual-only state; each client may assign its own shade. CI builds and runtime checks are pending.
+
+
+## 2026-12-06 — Multiplayer lobby connection fix
+
+- The default multiplayer connection previously targeted the website origin at `/pixelphyx`, which is not the relay endpoint on GitHub Pages. The connection now uses the shared server-address helper and defaults to port 3000 on the current hostname; a manually entered server address is preserved.
+- Updated `Website/js/netcode/multiplayer.ts` and `Website/js/netcode/multiplayer.js` together.
+- The server expects WebSocket connections at `/pixelphyx`; the client URL now matches that path and port. Live lobby creation still needs testing against a running server.
