@@ -88,3 +88,11 @@ No application source code was changed in this documentation bootstrap.
 - Germination checks moisture on the contacted soil itself (at the normal moist-soil threshold), so seeds do not depend solely on nearby standing water.
 - Grass remains pass-through foliage. Online and offline Life implementations were updated together.
 - Browser simulation testing remains pending.
+
+
+## 2026-12-06 — Particle color variation and UI refinement
+
+- Rust rendering now applies stable, deterministic brightness variation per occupied grid cell. The effect is visual-only and uses no additional particle state or per-frame random allocation.
+- The website shell received a compact visual cleanup: reduced panel/toolbar spacing, calmer surfaces, clearer hierarchy, and a restrained purple canvas accent.
+- Modified Website/wasm/src/render.rs, Website/index.html, and the relevant architecture/status/changelog documentation.
+- Rust unit tests were added but have not been run in this environment. Browser, offline file://, and multiplayer visual checks remain outstanding.
