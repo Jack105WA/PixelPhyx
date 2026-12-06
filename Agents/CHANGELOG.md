@@ -71,7 +71,7 @@
 - Replaced position-derived shading in the active renderer with a per-cell random shade initialized when a cell becomes occupied.
 - Particle shades are carried with Rust grid movement, custom-material movement, and JavaScript physics moves, and are reused by the interpolated-particle overlay.
 - Updated the WASM rendering API to accept the shade buffer. The shade remains visual-only and is not serialized in multiplayer snapshots.
-- Rust/WASM build, browser rendering, offline rendering, and multiplayer visual checks remain pending.
+- Rust/WASM package build completed successfully; TypeScript compilation, browser JS syntax validation, offline bundle generation, and GitHub Pages deployment passed. Manual browser rendering and multiplayer visual checks remain pending.
 
 
 ## 2026-12-06 — Multiplayer server connection URL
