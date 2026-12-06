@@ -738,14 +738,14 @@ async function connectToEnteredServer(){
  try{
   const parsed=new URL(address);
   if(!['ws:','wss:'].includes(parsed.protocol))throw new Error();
-  // Tailscale Serve terminates TLS on standard HTTPS port 443. Direct
+  // PixelPhyx serves its own Tailscale TLS endpoint on port 3443. Direct
   // ws:// connections continue to use the relay's configured port (3000).
-  if(!parsed.port)parsed.port=parsed.protocol==='wss:'?'443':'3000';
+  if(!parsed.port)parsed.port=parsed.protocol==='wss:'?'3443':'3000';
   parsed.pathname='';
   parsed.search='';
   parsed.hash='';
   address=parsed.origin;
- }catch{alert('Enter a server address, for example https://device.tailnet.ts.net or 192.168.1.25:3000');input.focus();return}
+ }catch{alert('Enter a server address, for example https://device.tailnet.ts.net:3443 or 192.168.1.25:3000');input.focus();return}
  const previous=localStorage.getItem('pixelphyx-server-address')||'';
  if(previous!==address&&multiplayer){await multiplayer.disconnect();multiplayer=null;multiplayerLoading=null}
  localStorage.setItem('pixelphyx-server-address',address);
