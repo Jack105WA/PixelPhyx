@@ -4,6 +4,8 @@ server:
   # 0.0.0.0 listens on all network adapters.
   bind: "0.0.0.0"
   port: 3000
+  # Direct TLS WebSocket listener for HTTPS-hosted clients (Tailscale certificate).
+  tls_port: 3443
   max_players: 16
   # Maximum number of simultaneously listed/hosted lobbies.
   lobby_count: 20
