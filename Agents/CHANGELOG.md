@@ -91,3 +91,9 @@
 
 - Removed the initial disabled state from the Create server button. Clicking it now uses the existing connection flow and reports a connection error if the local or configured relay is unavailable.
 - This removes the requirement to press Connect to server first; a running relay is still required.
+
+
+## 2026-12-06 — Repair Create server click handling
+
+- Moved lobby creation to a document-level capture-phase click handler so the action is not lost to modal/gallery event handlers.
+- Added an immediate activity-log entry and clearer error reporting when lobby creation starts or fails.
