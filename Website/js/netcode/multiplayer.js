@@ -64,9 +64,7 @@ function createClient() {
       if (connectPromise) return connectPromise;
       connectPromise = new Promise((resolve, reject) => {
         let settled = false;
-        const saved = localStorage.getItem('pixelphyx-server-address') || '';
-        const url = saved ? saved.replace(/\/$/, '') + '/pixelphyx' :
-          (location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/pixelphyx';
+        const url = serverAddress();
         try { socket = new WebSocket(url); } catch (error) { reject(error); return; }
         const timeout = setTimeout(() => { if (!settled) { settled = true; socket.close(); reject(new Error('Connection timed out. Check the server address and port.')); } }, 10000);
         socket.addEventListener('open', () => { client.isConnected = true; });
