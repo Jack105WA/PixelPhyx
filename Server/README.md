@@ -11,7 +11,7 @@ Run Start Server.bat. The launcher asks how to configure Windows Firewall before
 
 Windows displays a User Account Control prompt when administrator permission is needed to create the firewall rule. The rule is reused on later launches. An internet connection is needed the first time so the server can download the website files and install Node dependencies. Website downloads are cached; unchanged files are not downloaded again.
 
-Requirements: Node.js 20+. No browser automation package, separate browser installation, Rust, Cargo, wasm-pack, C/C++ compiler, or local build toolchain is required by the server. The browser WASM engine is precompiled by GitHub Actions on main and downloaded with the website. The server's npm packages are installed automatically by the launcher.
+Requirements: Node.js 20+. No browser automation package, separate browser installation, Rust, Cargo, wasm-pack, C/C++ compiler, or local build toolchain is required by the server. Only the relay's small Node.js dependencies are installed. The browser WASM engine is precompiled by GitHub Actions on main and downloaded with the website. The server's npm packages are installed automatically by the launcher.
 
 Open http://localhost:3000/ to play. The WebSocket endpoint is /pixelphyx. Creating a lobby keeps the creator as room owner and simulation host. Their browser performs the simulation and publishes authoritative snapshots/operations to connected players.
 
