@@ -151,3 +151,10 @@ No application source code was changed in this documentation bootstrap.
 - Added small UI CSS polish in `Website/index.html`: coarse-pointer touch targets, reduced-motion support, thin scrollbars, disabled and pressed button states.
 - Modified: `Website/js/main.ts/.js`, `Website/js/netcode/multiplayer.ts/.js`, `Website/index.html`, `Offline/offline.html` (regenerated).
 - Checks run: `node --check` on changed JS, `tsc --noEmit`, offline build. Not run: browser visual test, live two-player session, `cargo test`.
+
+
+## Current multiplayer troubleshooting
+
+- Create server click handling was moved to a document-level capture-phase listener in `Website/js/main.js` so the action cannot be swallowed by bubbling modal/gallery handlers.
+- The handler logs immediately before connecting, and reports the specific error if lobby creation fails.
+- Deployment/live relay verification is still required.
