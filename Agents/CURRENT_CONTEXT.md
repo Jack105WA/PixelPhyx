@@ -173,3 +173,6 @@ No application source code was changed in this documentation bootstrap.
 - Room creation now leaves the creator as the authoritative simulation host. This matches the existing client sync design and removes the hidden browser process from the critical lobby-creation path.
 - `Server/version.json` is now 1.3.7; the Windows launcher should refresh the server runtime files on its next start. Existing local `config.yml` is preserved.
 - Still required: restart the local server, verify lobby creation, then test a second client joining, approval, strokes, snapshots, and host disconnect. Do not mark multiplayer completed until these tests pass.
+
+
+- Follow-up: removed Playwright from `Server/package.json` and the Windows launcher's dependency checks; server updater version is now 1.3.8. The server install now needs only its WebSocket/YAML relay dependencies.
