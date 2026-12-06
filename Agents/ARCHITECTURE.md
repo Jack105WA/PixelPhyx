@@ -99,3 +99,9 @@ Before moving or replacing a subsystem:
 ## Particle rendering variation
 
 The Rust renderer derives a small brightness variation from each cell's index and material ID. This is deterministic and allocation-free, so the same cell location does not flicker between frames and no extra multiplayer/offline state is serialized. The variation is visual only; it does not modify material data or simulation behavior. A particle can receive a different shade after moving to another cell.
+
+
+## Multiplayer error propagation
+
+- The WebSocket client rejects pending request promises when the relay sends an error, rather than leaving the UI to time out.
+- Asynchronous relay errors are also passed to the application callback so failures that occur after the initial room response (such as headless simulation startup) remain visible to the user.
