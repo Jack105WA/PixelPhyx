@@ -94,3 +94,8 @@ Before moving or replacing a subsystem:
 3. Decide which runtime owns the behavior (JS or Rust), avoiding duplicated implementations.
 4. Preserve online/offline initialization and multiplayer serialization.
 5. Update tests and all affected architecture/status docs.
+
+
+## Particle rendering variation
+
+The Rust renderer derives a small brightness variation from each cell's index and material ID. This is deterministic and allocation-free, so the same cell location does not flicker between frames and no extra multiplayer/offline state is serialized. The variation is visual only; it does not modify material data or simulation behavior. A particle can receive a different shade after moving to another cell.
