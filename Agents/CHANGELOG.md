@@ -118,3 +118,10 @@
 
 - Removed the unused Playwright dependency and headless-browser installation step. Lobby creation no longer needs a second browser process.
 - Bumped the server updater version to 1.3.8.
+
+
+## 2026-12-06 — Start relay independently from website download
+
+- Fixed a startup dependency where the relay did not listen on port 3000 until every website file had downloaded successfully from GitHub.
+- The HTTP/WebSocket server now starts first; the website cache refresh runs in the background and logs failures without stopping multiplayer transport.
+- Added explicit listener startup errors and a `Status: Listening` message. Bumped the server updater to 1.3.9.
