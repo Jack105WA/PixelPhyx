@@ -95,3 +95,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - The Create server action now uses a document-level capture-phase click handler and logs immediately when invoked.
 - Remaining work: verify on the deployed GitHub Pages site with a running relay, including headless simulation startup.
 - Relevant files: `Website/index.html`, `Website/js/main.js`, `Website/js/netcode/multiplayer.js`, `Server/server.ts`.
+
+
+### Multiplayer error reporting
+- Status: NEEDS IMPROVEMENT
+- Server errors now reject pending room requests and asynchronous errors are displayed instead of being silently lost. Runtime logs are written to the browser console.
+- Remaining work: test lobby creation against the user's actual relay and resolve any reported headless browser startup issue.
+- Relevant files: `Website/js/main.ts`, `Website/js/main.js`, `Website/js/netcode/multiplayer.ts`, `Website/js/netcode/multiplayer.js`.
