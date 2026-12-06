@@ -322,19 +322,10 @@ function handle(client, message) {
       rooms.set(name, created); client.room = name; client.number = player.number;
       send(client.socket, 'room-joined', { room: name, isHost: true, isRoomOwner: true, number: player.number, players: roomRoster(created) });
       broadcastLobbies();
-      launchSimulation(created).catch(error => {
-        console.error('Could not start simulation for ' + name + ':', error.message);
-        send(client.socket, 'error', { message: 'Could not start the headless simulation: ' + error.message });
-        const active = rooms.get(name);
-        if (active) {
-          for (const p of active.players.values()) {
-            const peer = clients.get(p.id);
-            if (peer) { peer.room = null; peer.approved = false; send(peer.socket, 'room-left', { reason: 'Simulation startup failed.' }); }
-          }
-          rooms.delete(name);
-          broadcastLobbies();
-        }
-      });
+      // The room owner is the authoritative simulation host. Do not require
+      // a second, hidden browser process to create a lobby: that made lobby
+      // creation fail on machines without a Playwright-compatible browser.
+      // The host browser already runs the simulation and sync module.
       break;
     }
     case 'simulation-join': {
