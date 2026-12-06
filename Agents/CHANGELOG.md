@@ -132,3 +132,11 @@
 - Added automatic Tailscale Serve setup on server startup when the Tailscale CLI is available, providing TLS termination for remote HTTPS-origin browser clients.
 - Updated the connect dialog to accept `https://` Tailscale Serve hostnames, convert them to `wss://`, and default secure connections to port 443. Plain WebSocket connections retain port 3000.
 - Bumped server updater to 1.4.0 and documented the secure connection requirements.
+
+
+## 2026-12-06 — Direct Tailscale TLS multiplayer
+
+- Added a separate HTTPS/WSS listener to the Node relay, using the device's MagicDNS hostname and a certificate issued/refreshed by `tailscale cert` at startup.
+- Removed the requirement to configure Tailscale Serve. The default secure port is 3443; the existing local HTTP/WebSocket port remains 3000.
+- Updated the Windows firewall helper, server configuration and updater version, server README, and client URL normalization so HTTPS/WSS addresses use port 3443.
+- Live certificate, Windows firewall, and two-player tests remain pending.
