@@ -118,3 +118,11 @@ No application source code was changed in this documentation bootstrap.
 - Fixed the WebSocket relay rejecting built-in material IDs 29–35 in stroke events. The game defines built-in material IDs through 35, so the old upper bound of 28 silently discarded valid player strokes.
 - Updated `Server/server.ts` and its paired runtime `Server/server.js`; bumped the server version to 1.3.6 so existing installations refresh.
 - Static source validation only; a live two-player multiplayer session and Windows updater run still need host-side verification.
+
+
+## 2026-12-06 — Particle shades follow particles
+
+- Added a per-cell random brightness value that is initialized once per occupied cell and cleared when the cell becomes empty.
+- Carried shade values through WASM movement triples, custom-material swaps, and JavaScript physics callbacks so falling particles keep their chosen shade.
+- Updated Rust rendering exports and the main TypeScript runtime to use the stored shade for normal and interpolated rendering.
+- Multiplayer snapshots do not include this visual-only state; each client may assign its own shade. CI builds and runtime checks are pending.
