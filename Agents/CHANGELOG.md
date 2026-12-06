@@ -50,3 +50,10 @@
 - Bumped `Server/version.json` to `1.3.5` so existing launchers that already have `1.3.4` force-refresh the server runtime files from the launcher's configured `main` raw-content URL.
 - The refresh preserves the local `config.yml`; the website downloader already uses `main` and is unchanged.
 - Launcher refresh and a real Windows server startup still need verification on a host PC.
+
+
+## 2026-12-06 — Erase interpolated particles
+
+- Fixed erasing particles while they are between simulation cells during frame interpolation.
+- Erase strokes now detect particles at their currently rendered interpolated positions, clear the authoritative destination cell and its per-cell state, and invalidate the stale movement record so the overlay cannot redraw it.
+- Updated the paired Website/js/main.ts and Website/js/main.js runtime sources. Browser regression testing and offline bundle regeneration remain pending.
