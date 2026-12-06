@@ -19,7 +19,8 @@ try {
         if ($process.ExitCode -ne 0) { Write-Warning 'Firewall setup failed. The server will still start.'; exit 1 }
         exit 0
     }
-    foreach ($listenPort in @($port, $tlsPort) | Select-Object -Unique) {
+    $listenPorts = @($port, $tlsPort) | Select-Object -Unique
+    foreach ($listenPort in $listenPorts) {
         $ruleName = "PixelPhyx Server TCP $listenPort ($Mode)"
         $existing = Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue
         if ($existing) {
