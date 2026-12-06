@@ -96,3 +96,11 @@ No application source code was changed in this documentation bootstrap.
 - The website shell received a compact visual cleanup: reduced panel/toolbar spacing, calmer surfaces, clearer hierarchy, and a restrained purple canvas accent.
 - Modified Website/wasm/src/render.rs, Website/index.html, and the relevant architecture/status/changelog documentation.
 - Rust unit tests were added but have not been run in this environment. Browser, offline file://, and multiplayer visual checks remain outstanding.
+
+
+## 2026-12-06 — Server updater branch recovery
+
+- GitHub branch inspection confirmed that `main` is the only branch in `Jack105WA/PixelPhyx`; the failing `local-server` tree URL therefore returns 404.
+- `Server/version.json` is now 1.3.5. The existing Windows launcher compares this value with its local version and refreshes the server runtime files from `main` when they differ.
+- `config.yml` remains preserved, and website downloading remains pinned to `main`.
+- The next Windows launch must verify the repair end-to-end.
