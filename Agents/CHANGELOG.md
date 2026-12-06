@@ -72,3 +72,10 @@
 - Particle shades are carried with Rust grid movement, custom-material movement, and JavaScript physics moves, and are reused by the interpolated-particle overlay.
 - Updated the WASM rendering API to accept the shade buffer. The shade remains visual-only and is not serialized in multiplayer snapshots.
 - Rust/WASM build, browser rendering, offline rendering, and multiplayer visual checks remain pending.
+
+
+## 2026-12-06 — Multiplayer server connection URL
+
+- Fixed the default multiplayer WebSocket URL to use the configured server address, or the current hostname on port 3000, instead of the GitHub Pages origin and `/pixelphyx` path.
+- This allows the Online menu to connect to the self-hosted relay endpoint expected by `Server/server.js`.
+- Updated the paired `Website/js/netcode/multiplayer.ts` and `.js` sources. GitHub Pages build and live lobby creation still require verification.
