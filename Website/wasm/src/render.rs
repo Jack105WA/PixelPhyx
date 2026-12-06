@@ -49,7 +49,7 @@ pub fn render_cells(cells: &[u8], wetness: &[f32], heat: &[f32], colors: &[u8], 
 
 /// Produces the base RGBA frame followed by a quarter-resolution glow buffer.
 /// Keeping both passes here avoids a second per-pixel JavaScript traversal.
-pub fn render_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u8],moving:&[u8],width:usize,height:usize)->Vec<u8>{
+pub fn render_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u8],variation:&[f32],moving:&[u8],width:usize,height:usize)->Vec<u8>{
  let count=width.saturating_mul(height).min(cells.len());
  let bloom_w=width.saturating_add(3)/4;
  let bloom_h=height.saturating_add(3)/4;
@@ -63,8 +63,8 @@ pub fn render_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u8],moving:&
   let base=if ci+2<colors.len(){[colors[ci],colors[ci+1],colors[ci+2]]}else{[12,16,24]};
   let wet=wetness.get(i).copied().unwrap_or(0.0).clamp(0.0,1.0);
   let temp=heat.get(i).copied().unwrap_or(0.0).max(0.0);
-  let variation=if material==0{1.0}else{particle_color_variation(i,material)};
-  let mut rgb=[base[0] as f32*variation,base[1] as f32*variation,base[2] as f32*variation];
+  let shade=if material==0{1.0}else{variation.get(i).copied().filter(|v|*v>0.0).unwrap_or(1.0)};
+  let mut rgb=[base[0] as f32*shade,base[1] as f32*shade,base[2] as f32*shade];
   if (material==1||material==28)&&wet>0.0{let f=1.0-wet*0.38;for c in &mut rgb{*c*=f;}}
   if temp>0.0&&material!=5{let f=(temp/900.0).min(0.35);rgb[0]+=(255.0-rgb[0])*f;rgb[1]+=(100.0-rgb[1])*f;rgb[2]*=1.0-f*0.7;}
   let p=i*4;
@@ -88,8 +88,8 @@ pub fn render_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u8],moving:&
 
 /// Renders and composites the glow pass into the base frame using a bilinear
 /// quarter-resolution upscale and the same screen blend strength as the UI.
-pub fn render_composited_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u8],moving:&[u8],width:usize,height:usize)->Vec<u8>{
- let mut combined=render_frame(cells,wetness,heat,colors,moving,width,height);
+pub fn render_composited_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u8],variation:&[f32],moving:&[u8],width:usize,height:usize)->Vec<u8>{
+ let mut combined=render_frame(cells,wetness,heat,colors,variation,moving,width,height);
  let count=width.saturating_mul(height).min(cells.len());
  let frame_len=count.saturating_mul(4);
  let bw=width.saturating_add(3)/4;
