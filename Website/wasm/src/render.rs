@@ -153,7 +153,8 @@ mod tests {
         let mut colors = vec![0_u8; 17 * 3];
         colors[5 * 3..5 * 3 + 3].copy_from_slice(&[0, 0, 0]);
 
-        let frame = render_composited_frame(&cells, &wetness, &heat, &colors, &[], 8, 4);
+        let variation = vec![1.0_f32; cells.len()];
+        let frame = render_composited_frame(&cells, &wetness, &heat, &colors, &variation, &[], 8, 4);
         let pixel = |x: usize| &frame[(x * 4)..(x * 4 + 3)];
 
         assert!(pixel(0)[0] > 0, "the fire cell should receive bloom");
