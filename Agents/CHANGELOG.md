@@ -125,3 +125,10 @@
 - Fixed a startup dependency where the relay did not listen on port 3000 until every website file had downloaded successfully from GitHub.
 - The HTTP/WebSocket server now starts first; the website cache refresh runs in the background and logs failures without stopping multiplayer transport.
 - Added explicit listener startup errors and a `Status: Listening` message. Bumped the server updater to 1.3.9.
+
+
+## 2026-12-06 — Secure Tailscale WebSocket transport
+
+- Added automatic Tailscale Serve setup on server startup when the Tailscale CLI is available, providing TLS termination for remote HTTPS-origin browser clients.
+- Updated the connect dialog to accept `https://` Tailscale Serve hostnames, convert them to `wss://`, and default secure connections to port 443. Plain WebSocket connections retain port 3000.
+- Bumped server updater to 1.4.0 and documented the secure connection requirements.
