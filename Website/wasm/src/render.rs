@@ -2,6 +2,9 @@
 /// so it adds visual texture without storing state or changing simulation behavior.
 #[inline]
 fn particle_color_variation(index: usize, material: usize) -> f32 {
+    if material == 0 {
+        return 1.0;
+    }
     let mut hash = (index as u32).wrapping_mul(0x9E37_79B9)
         ^ (material as u32).wrapping_mul(0x85EB_CA6B);
     hash ^= hash >> 16;
