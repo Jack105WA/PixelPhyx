@@ -1,3 +1,15 @@
+/// Stable per-cell color variation. It is derived from the cell index and material,
+/// so it adds visual texture without storing state or changing simulation behavior.
+#[inline]
+fn particle_color_variation(index: usize, material: usize) -> f32 {
+    let mut hash = (index as u32).wrapping_mul(0x9E37_79B9)
+        ^ (material as u32).wrapping_mul(0x85EB_CA6B);
+    hash ^= hash >> 16;
+    hash = hash.wrapping_mul(0x7FEB_352D);
+    hash ^= hash >> 15;
+    0.90 + (hash & 0xFF) as f32 / 255.0 * 0.20
+}
+
 pub fn render_cells(cells: &[u8], wetness: &[f32], heat: &[f32], colors: &[u8], width: usize, height: usize) -> Vec<u8> {
     let count = width.saturating_mul(height).min(cells.len());
     let mut pixels = vec![0_u8; count.saturating_mul(4)];
@@ -9,9 +21,10 @@ pub fn render_cells(cells: &[u8], wetness: &[f32], heat: &[f32], colors: &[u8], 
         } else { [12_u8, 16_u8, 24_u8] };
         let wet = wetness.get(index).copied().unwrap_or(0.0).clamp(0.0, 1.0);
         let temperature = heat.get(index).copied().unwrap_or(0.0).max(0.0);
-        let mut red = base[0] as f32;
-        let mut green = base[1] as f32;
-        let mut blue = base[2] as f32;
+        let variation = if material == 0 { 1.0 } else { particle_color_variation(index, material) };
+        let mut red = base[0] as f32 * variation;
+        let mut green = base[1] as f32 * variation;
+        let mut blue = base[2] as f32 * variation;
         if (material == 1 || material == 28) && wet > 0.0 {
             let factor = 1.0 - wet * 0.38;
             red *= factor; green *= factor; blue *= factor;
@@ -47,7 +60,8 @@ pub fn render_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u8],moving:&
   let base=if ci+2<colors.len(){[colors[ci],colors[ci+1],colors[ci+2]]}else{[12,16,24]};
   let wet=wetness.get(i).copied().unwrap_or(0.0).clamp(0.0,1.0);
   let temp=heat.get(i).copied().unwrap_or(0.0).max(0.0);
-  let mut rgb=[base[0] as f32,base[1] as f32,base[2] as f32];
+  let variation=if material==0{1.0}else{particle_color_variation(i,material)};
+  let mut rgb=[base[0] as f32*variation,base[1] as f32*variation,base[2] as f32*variation];
   if (material==1||material==28)&&wet>0.0{let f=1.0-wet*0.38;for c in &mut rgb{*c*=f;}}
   if temp>0.0&&material!=5{let f=(temp/900.0).min(0.35);rgb[0]+=(255.0-rgb[0])*f;rgb[1]+=(100.0-rgb[1])*f;rgb[2]*=1.0-f*0.7;}
   let p=i*4;
@@ -111,6 +125,21 @@ pub fn render_composited_frame(cells:&[u8],wetness:&[f32],heat:&[f32],colors:&[u
 #[cfg(test)]
 mod tests {
     use super::render_composited_frame;
+
+    #[test]
+    fn particle_color_variation_is_stable_and_bounded() {
+        use super::particle_color_variation;
+        let first = particle_color_variation(123, 1);
+        assert_eq!(first, particle_color_variation(123, 1));
+        assert!((0.90..=1.10).contains(&first));
+        assert_ne!(first, particle_color_variation(124, 1));
+    }
+
+    #[test]
+    fn empty_cells_keep_neutral_color_variation() {
+        use super::particle_color_variation;
+        assert_eq!(particle_color_variation(123, 0), particle_color_variation(124, 0));
+    }
 
     #[test]
     fn bloom_samples_the_matching_quarter_resolution_cell() {
