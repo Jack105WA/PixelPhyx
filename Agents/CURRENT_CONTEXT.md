@@ -198,6 +198,6 @@ No application source code was changed in this documentation bootstrap.
 ## 2026-12-06 — Direct secure multiplayer listener
 
 - Replaced the Tailscale Serve dependency with a dedicated TLS WebSocket listener inside the PixelPhyx Node server. The normal local HTTP/WS listener remains on port 3000; the secure listener defaults to port 3443.
-- The server discovers its Tailscale MagicDNS hostname, requests/refreshes a trusted certificate with `tailscale cert`, and serves the same `/pixelphyx` relay over WSS. Tailscale Serve is not configured or required.
+- The server discovers its Tailscale MagicDNS hostname, requests/refreshes a trusted certificate with `tailscale cert` at startup and every 24 hours, and serves the same `/pixelphyx` relay over WSS. Tailscale Serve is not configured or required.
 - Updated `Server/server.ts`, its runtime `server.js`, firewall rules, config, launcher version, server documentation, and the client address parser. HTTPS/WSS inputs now default to port 3443.
 - Tailnet HTTPS certificates must still be enabled in Tailscale admin; this is a certificate issuance prerequisite, not a Serve setup. Live Windows/Tailscale two-player testing remains required.
