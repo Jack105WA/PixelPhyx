@@ -551,8 +551,8 @@ server.listen(settings.port, settings.host, () => {
   if (!tailscale.error && tailscale.status === 0) {
     console.log('  Secure Tailscale access:');
     const status = spawnSync('tailscale', ['serve', 'status'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
-    const output = [tailscale.stdout, tailscale.stderr, status.stdout, status.stderr].filter(Boolean).join('\\n').trim();
-    if (output) console.log(output.split('\\n').map(line => '  ' + line).join('\\n'));
+    const output = [tailscale.stdout, tailscale.stderr, status.stdout, status.stderr].filter(Boolean).join('\n').trim();
+    if (output) console.log(output.split('\n').map(line => '  ' + line).join('\n'));
     console.log('  Enter the https://...ts.net hostname in PixelPhyx (not the 100.x IP).');
   } else if (tailscale.error && tailscale.error.code === 'ENOENT') {
     console.log('  Tailscale CLI not found; secure Tailscale HTTPS proxy was not configured.');
