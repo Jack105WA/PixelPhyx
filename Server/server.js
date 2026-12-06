@@ -463,7 +463,7 @@ async function startTailscaleTls() {
   if (status.error) throw new Error(status.error.code === 'ENOENT' ? 'Tailscale CLI is not installed.' : status.error.message);
   if (status.status !== 0) throw new Error((status.stderr || status.stdout || 'Tailscale is not connected.').trim());
   let hostname = '';
-  try { hostname = String(JSON.parse(status.stdout).Self?.DNSName || '').replace(/\\.$/, ''); }
+  try { hostname = String(JSON.parse(status.stdout).Self?.DNSName || '').replace(/\.$/, ''); }
   catch { throw new Error('Could not read this device hostname from Tailscale.'); }
   if (!hostname || !hostname.includes('.')) throw new Error('Tailscale did not provide a MagicDNS hostname.');
   const certFile = path.join(os.tmpdir(), 'pixelphyx-tailscale-' + process.pid + '.crt');
@@ -483,6 +483,22 @@ async function startTailscaleTls() {
       resolve();
     });
   });
+  const refreshCertificate = () => {
+    const renewed = spawnSync('tailscale', ['cert', '--cert-file=' + certFile, '--key-file=' + keyFile, '--min-validity=168h', hostname], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+    if (renewed.error || renewed.status !== 0) {
+      console.error('  Tailscale certificate refresh failed:', renewed.stderr || renewed.error?.message || renewed.stdout || 'Unknown error');
+      return;
+    }
+    try {
+      secureServer.setSecureContext({ cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) });
+      console.log('  Tailscale TLS certificate refreshed.');
+    } catch (error) {
+      console.error('  Could not reload Tailscale TLS certificate:', error.message || error);
+    }
+  };
+  const refreshTimer = setInterval(refreshCertificate, 24 * 60 * 60 * 1000);
+  refreshTimer.unref();
+  globalThis.__pixelphyxTlsRefreshTimer = refreshTimer;
   globalThis.__pixelphyxSecureServer = secureServer;
   console.log('  Secure WebSocket: wss://' + hostname + ':' + settings.tlsPort + '/pixelphyx');
   console.log('  Tailscale Serve is not required.');
@@ -585,6 +601,7 @@ function shutdown() {
   for (const room of rooms.values()) closeSimulation(room.name);
   for (const client of clients.values()) { send(client.socket, 'server-shutdown'); client.socket.close(); }
   server.close(() => process.exit(0));
+  if (globalThis.__pixelphyxTlsRefreshTimer) clearInterval(globalThis.__pixelphyxTlsRefreshTimer);
   if (globalThis.__pixelphyxSecureServer) globalThis.__pixelphyxSecureServer.close();
   setTimeout(() => process.exit(0), 2000).unref();
 }
