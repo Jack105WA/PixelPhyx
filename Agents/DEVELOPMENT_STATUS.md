@@ -126,7 +126,7 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Static review only. A restart and remote Tailscale connection test are still required.
 
 
-| Secure Tailscale WebSocket transport | NEEDS IMPROVEMENT | Server startup configures Tailscale Serve when available; HTTPS hostnames are converted to WSS and use port 443. | Requires enabled tailnet HTTPS certificates, working Serve configuration, permitted tailnet ACLs, and a real remote browser connection test. | `Server/server.ts`, `Server/server.js`, `Website/js/main.ts`, `Website/js/main.js` |
+| Secure Tailscale WebSocket transport | NEEDS IMPROVEMENT | Server startup creates a direct TLS listener with `tailscale cert`; the client uses WSS port 3443 without Tailscale Serve. | Requires enabled tailnet HTTPS certificates, permitted tailnet ACLs, successful certificate issuance, and a real remote browser connection test. | `Server/server.ts`, `Server/server.js`, `Website/js/main.ts`, `Website/js/main.js` |
 
 
 ## 2026-12-06 — Direct secure multiplayer listener
