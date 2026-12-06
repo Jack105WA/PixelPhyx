@@ -688,11 +688,13 @@ const leaveRoomButton=document.querySelector('#leaveRoom');if(leaveRoomButton)le
  finally{button.disabled=false}
 };
 document.querySelector('#join').onclick=()=>requestAndJoinRoom(document.querySelector('#roomCode').value);
-document.querySelector('#createLobby').onclick=async()=>{
- const button=document.querySelector('#createLobby');button.disabled=true;button.textContent='Creating…';
+async function handleCreateLobby(){
+ const button=document.querySelector('#createLobby');
+ if(!button||button.disabled)return;
+ button.disabled=true;button.textContent='Creating…';
+ log('Create server clicked. Connecting to multiplayer server…');
  try{
   await connectLocalServer();
-  
   room=await multiplayer.createLobby({name:playerName,color:playerColor});
   renderJoinRequests();
   document.querySelector('#roomLabel').textContent='ROOM · '+room;
@@ -700,9 +702,22 @@ document.querySelector('#createLobby').onclick=async()=>{
   updateCurrentRoomUI();
   closeOnlineModal(document.querySelector('#roomModal'));
   log('Created server '+room+' — you are the host'+' using local server relay');
- }catch(error){alert(error.message);log('Server creation failed: '+error.message)}
- finally{button.disabled=false;button.textContent='+ Create server'}
-};
+ }catch(error){
+  alert('Could not create server: '+(error?.message||String(error)));
+  log('Server creation failed: '+(error?.message||String(error)));
+ }finally{
+  button.disabled=false;
+  button.textContent='+ Create server';
+ }
+}
+// Capture the click at document level so other modal/gallery handlers cannot swallow it.
+document.addEventListener('click',event=>{
+ const target=event.target instanceof Element?event.target.closest('#createLobby'):null;
+ if(!target)return;
+ event.preventDefault();
+ event.stopPropagation();
+ handleCreateLobby();
+},true);
 
 let stopLobbyGallery=null;
 async function openLobbyGallery(){
