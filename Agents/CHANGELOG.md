@@ -57,3 +57,10 @@
 - Fixed erasing particles while they are between simulation cells during frame interpolation.
 - Erase strokes now detect particles at their currently rendered interpolated positions, clear the authoritative destination cell and its per-cell state, and invalidate the stale movement record so the overlay cannot redraw it.
 - Updated the paired Website/js/main.ts and Website/js/main.js runtime sources. Browser regression testing and offline bundle regeneration remain pending.
+
+
+## 2026-12-06 — Multiplayer material validation
+
+- Fixed the WebSocket relay rejecting built-in material IDs 29–35 in stroke events. The game defines built-in material IDs through 35, so the old upper bound of 28 silently discarded valid player strokes.
+- Updated `Server/server.ts` and its paired runtime `Server/server.js`; bumped the server version to 1.3.6 so existing installations refresh.
+- Static source validation only; a live two-player multiplayer session and Windows updater run still need host-side verification.
