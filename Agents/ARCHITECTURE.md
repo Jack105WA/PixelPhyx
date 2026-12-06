@@ -117,6 +117,6 @@ The Rust renderer derives a small brightness variation from each cell's index an
 ## Secure remote WebSocket transport
 
 - The GitHub Pages client runs on HTTPS. Remote Tailscale connections must use `wss://`; plain `ws://100.x.x.x:3000` is blocked as mixed active content by browsers.
-- The Node relay remains plain HTTP/WebSocket on its configured local port. When the Tailscale CLI is available, server startup configures Tailscale Serve as the TLS-terminating HTTPS reverse proxy to that local listener.
-- Users connect to the device's `https://<device>.<tailnet>.ts.net` Serve hostname; the client converts HTTPS to WSS and defaults to port 443. Direct `ws://` LAN connections still default to port 3000.
-- Tailscale Serve requires tailnet HTTPS certificates and valid tailnet ACL access. The relay's TCP listener alone cannot make a raw Tailscale IP secure for an HTTPS-origin browser.
+- The Node relay keeps its local HTTP/WebSocket listener on port 3000 and additionally starts a direct HTTPS/WebSocket listener on port 3443 using a Tailscale-issued certificate from `tailscale cert`.
+- The server discovers its MagicDNS hostname from `tailscale status --json`, obtains/refreshes the certificate at startup, and prints `wss://<device>.<tailnet>.ts.net:3443/pixelphyx`. Tailscale Serve is not used. Direct `ws://` LAN connections still use port 3000.
+- Tailnet HTTPS certificates must be enabled once in the Tailscale admin console, and tailnet ACLs must permit the connection. A certificate is required because a raw Tailscale IP cannot be used as a trusted TLS hostname. The Windows firewall helper opens both configured relay ports for the selected network scope.
