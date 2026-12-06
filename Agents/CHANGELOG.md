@@ -85,3 +85,9 @@
 - Fixed: particle shades reshuffling on multiplayer snapshots; shades are now deterministic and preserved for unchanged cells.
 - Fixed: default multiplayer address on public HTTPS pages now targets a local relay.
 - Changed: small UI polish (touch targets, reduced motion, scrollbars, button states).
+
+
+## 2026-12-06 — Enable lobby creation before connecting
+
+- Removed the initial disabled state from the Create server button. Clicking it now uses the existing connection flow and reports a connection error if the local or configured relay is unavailable.
+- This removes the requirement to press Connect to server first; a running relay is still required.
