@@ -388,7 +388,7 @@ function stepVisualParticles(){
  }
 }
 function drawAirborneParticles(){
- for(const p of airborneParticles){const base=materialRgb(p.material);const shade=particleVariation[particle.toIndex]||1;let r=Math.round(base[0]*shade),g=Math.round(base[1]*shade),b=Math.round(base[2]*shade);if(p.heat>0){const f=Math.min(.35,p.heat/900);r=Math.min(255,Math.round(r+(255-r)*f));g=Math.round(g+(100-g)*f);b=Math.round(b*(1-f*.7))}ctx.fillStyle='rgb('+r+','+g+','+b+')';ctx.fillRect(p.x-.5,p.y-.5,1,1)}
+ for(const p of airborneParticles){const base=materialRgb(p.material);let r=base[0],g=base[1],b=base[2];if(p.heat>0){const f=Math.min(.35,p.heat/900);r=Math.min(255,Math.round(r+(255-r)*f));g=Math.round(g+(100-g)*f);b=Math.round(b*(1-f*.7))}ctx.fillStyle='rgb('+r+','+g+','+b+')';ctx.fillRect(p.x-.5,p.y-.5,1,1)}
 }
 function drawVisualParticles(){
  for(const p of visualParticles){
@@ -443,7 +443,7 @@ function drawInterpolatedCells(){
   if(cells[particle.toIndex]!==particle.material)continue;
   const material=particle.material,base=materialRgb(material);
   const wet=materialState.wetness[particle.toIndex]||0,heat=materialState.heat[particle.toIndex]||0;
-  let r=base[0],g=base[1],b=base[2];
+  const shade=particleVariation[particle.toIndex]||1;let r=Math.round(base[0]*shade),g=Math.round(base[1]*shade),b=Math.round(base[2]*shade);
   if(material===M.SAND&&wet){const f=1-wet*.38;r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f)}
   if(heat>0&&material!==M.FIRE){const f=Math.min(.35,heat/900);r=Math.min(255,Math.round(r+(255-r)*f));g=Math.round(g+(100-g)*f);b=Math.round(b*(1-f*.7))}
   target.fillStyle=`rgb(${r},${g},${b})`;
