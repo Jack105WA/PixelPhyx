@@ -88,3 +88,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Removed the initial disabled state from the Create server button. Clicking it now uses the existing connection flow and reports a connection error if the local or configured relay is unavailable.
 - This removes the requirement to press Connect to server first; a running relay is still required.
+
+
+### Multiplayer lobby creation
+- Status: NEEDS IMPROVEMENT
+- The Create server action now uses a document-level capture-phase click handler and logs immediately when invoked.
+- Remaining work: verify on the deployed GitHub Pages site with a running relay, including headless simulation startup.
+- Relevant files: `Website/index.html`, `Website/js/main.js`, `Website/js/netcode/multiplayer.js`, `Server/server.ts`.
