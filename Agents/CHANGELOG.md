@@ -104,3 +104,11 @@
 - Replaced the no-op runtime logger with console diagnostics.
 - WebSocket server errors now reject pending request waiters and are surfaced to the user, including asynchronous headless-simulation startup failures that arrive after room creation.
 - Updated paired TypeScript and JavaScript sources.
+
+
+## 2026-12-06 — Multiplayer lobby host fallback
+
+- Removed the mandatory hidden headless-browser launch from room creation.
+- The room creator remains the authoritative simulation host in their normal browser tab, using the existing host-authoritative snapshot and operation synchronization.
+- Updated the server runtime pair and server README; bumped the server updater version to 1.3.7.
+- Live multiplayer and Windows updater verification remain pending.
