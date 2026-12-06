@@ -67,16 +67,6 @@ if not exist "node_modules\ws\package.json" (
     exit /b 1
   )
 )
-if not exist "node_modules\playwright-core\package.json" (
-  echo Installing headless browser support...
-  call npm install --omit=dev --no-audit --no-fund
-  if errorlevel 1 (
-    echo Browser support installation failed.
-    pause
-    exit /b 1
-  )
-)
-
 if not exist "server.js" (
   echo ERROR: server.js is still missing from:
   echo %CD%
