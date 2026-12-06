@@ -64,3 +64,11 @@
 - Fixed the WebSocket relay rejecting built-in material IDs 29–35 in stroke events. The game defines built-in material IDs through 35, so the old upper bound of 28 silently discarded valid player strokes.
 - Updated `Server/server.ts` and its paired runtime `Server/server.js`; bumped the server version to 1.3.6 so existing installations refresh.
 - Static source validation only; a live two-player multiplayer session and Windows updater run still need host-side verification.
+
+
+## 2026-12-06 — Persistent particle color variation
+
+- Replaced position-derived shading in the active renderer with a per-cell random shade initialized when a cell becomes occupied.
+- Particle shades are carried with Rust grid movement, custom-material movement, and JavaScript physics moves, and are reused by the interpolated-particle overlay.
+- Updated the WASM rendering API to accept the shade buffer. The shade remains visual-only and is not serialized in multiplayer snapshots.
+- Rust/WASM build, browser rendering, offline rendering, and multiplayer visual checks remain pending.
