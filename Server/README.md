@@ -21,10 +21,11 @@ The launcher repairs missing server files from GitHub before running Node. It al
 
 ## Remote players
 
-For Tailscale, the server automatically attempts to configure Tailscale Serve on startup when the Tailscale CLI is installed and connected. Serve provides an HTTPS hostname with a valid certificate and proxies secure WebSocket traffic to the local relay. Copy the `https://...ts.net` hostname printed by `tailscale serve status` and enter that hostname in PixelPhyx. The game converts it to `wss://` on port 443. Do not enter the raw `100.x` Tailscale IP from the HTTPS GitHub Pages site: browsers block insecure `ws://` connections from HTTPS pages. Both players must be signed into the same tailnet, and the tailnet's access-control policy must permit the connection. The Tailscale-only firewall option restricts direct inbound connections to Tailscale's address range. Tailscale Serve requires HTTPS certificates to be enabled for the tailnet; if automatic setup reports that requirement, run `tailscale serve --bg 3000` after enabling HTTPS in the Tailscale admin console.
+For Tailscale, the server creates its own secure WebSocket listener. It does **not** use or enable Tailscale Serve. On startup it reads this device's MagicDNS hostname, obtains/refreshes a Tailscale TLS certificate with `tailscale cert`, and listens for WSS on port 3443 by default. The console prints the exact `wss://<device>.<tailnet>.ts.net:3443/pixelphyx` address. Enter the hostname (or the printed WSS URL) in PixelPhyx. Both players must be signed into the same tailnet, and the tailnet ACL must permit the connection. HTTPS certificates must be enabled for the tailnet because browsers require a publicly trusted certificate; this is a Tailscale certificate requirement, not a Serve requirement. The certificate is refreshed when the server starts and is requested with at least seven days of remaining validity.
 
-For public internet access, choose All networks, then forward TCP port 3000 to the hosting PC on your router. HTTPS deployments require a TLS reverse proxy and WSS.
+The launcher creates Windows Firewall rules for both the local relay port and secure TLS port. If using a custom `tls_port`, the firewall helper reads it from `config.yml`.
 
+For public internet access outside Tailscale, a trusted TLS reverse proxy is still required for WSS. Plain `ws://` is supported only from non-HTTPS pages or local development.
 ## Configuration
 
 Edit config.yml: server.bind, server.port, server.max_players, server.lobby_count; and network.snapshot_interval_ms, network.rope_update_interval_ms, network.cursor_updates, network.cursor_update_interval_ms, network.snapshot_chunk_bytes, network.max_snapshot_bytes, network.max_payload_bytes, network.max_buffered_bytes.
