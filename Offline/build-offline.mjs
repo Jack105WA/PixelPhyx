@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
+// The embedded WASM binary includes the Rust particle color renderer.
 const websiteDir = 'Website/';
 const offlineDir = 'Offline/';
 const pencilSvg = await readFile('assets/pencil.svg', 'utf8');
