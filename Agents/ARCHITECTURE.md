@@ -112,3 +112,11 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - The HTTP/WebSocket listener binds to the configured server address and port before the optional local website cache is downloaded or refreshed.
 - Multiplayer clients can connect while website files are downloading. The local game page returns HTTP 503 until `Server/Website` contains the required files.
 - Website download failure is logged without taking down the relay. This keeps transport availability independent from the local static-site cache.
+
+
+## Secure remote WebSocket transport
+
+- The GitHub Pages client runs on HTTPS. Remote Tailscale connections must use `wss://`; plain `ws://100.x.x.x:3000` is blocked as mixed active content by browsers.
+- The Node relay remains plain HTTP/WebSocket on its configured local port. When the Tailscale CLI is available, server startup configures Tailscale Serve as the TLS-terminating HTTPS reverse proxy to that local listener.
+- Users connect to the device's `https://<device>.<tailnet>.ts.net` Serve hostname; the client converts HTTPS to WSS and defaults to port 443. Direct `ws://` LAN connections still default to port 3000.
+- Tailscale Serve requires tailnet HTTPS certificates and valid tailnet ACL access. The relay's TCP listener alone cannot make a raw Tailscale IP secure for an HTTPS-origin browser.
