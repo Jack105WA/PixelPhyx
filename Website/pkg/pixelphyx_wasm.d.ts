@@ -45,12 +45,12 @@ export function render_cells(cells: Uint8Array | number[], wetness: Float32Array
 /**
  * Returns the final pixel frame with its glow layer composited in Rust.
  */
-export function render_composited_frame(cells: Uint8Array | number[], wetness: Float32Array | number[], heat: Float32Array | number[], colors: Uint8Array | number[], moving: Uint8Array | number[], width: number, height: number): Uint8Array;
+export function render_composited_frame(cells: Uint8Array | number[], wetness: Float32Array | number[], heat: Float32Array | number[], colors: Uint8Array | number[], variation: Float32Array | number[], moving: Uint8Array | number[], width: number, height: number): Uint8Array;
 
 /**
  * Renders the pixel layer and glow mask in one WASM call.
  */
-export function render_frame(cells: Uint8Array | number[], wetness: Float32Array | number[], heat: Float32Array | number[], colors: Uint8Array | number[], moving: Uint8Array | number[], width: number, height: number): Uint8Array;
+export function render_frame(cells: Uint8Array | number[], wetness: Float32Array | number[], heat: Float32Array | number[], colors: Uint8Array | number[], variation: Float32Array | number[], moving: Uint8Array | number[], width: number, height: number): Uint8Array;
 
 /**
  * Executes all material chemistry and thermal kernels in one WASM boundary crossing.
@@ -76,8 +76,8 @@ export interface InitOutput {
     readonly paint_segment: (a: number, b: number, c: any, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
     readonly prepare_velocity: (a: number, b: number, c: number, d: number, e: any, f: number, g: number, h: any, i: number) => void;
     readonly render_cells: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
-    readonly render_composited_frame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
-    readonly render_frame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
+    readonly render_composited_frame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => [number, number];
+    readonly render_frame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => [number, number];
     readonly step_chemistry: (a: number, b: number, c: any, d: number, e: number, f: any, g: number, h: number, i: any, j: number, k: number, l: any, m: number, n: number, o: any, p: number, q: number, r: any, s: number, t: number, u: any, v: number, w: number, x: any, y: number, z: number, a1: any, b1: number, c1: number, d1: any, e1: number, f1: number, g1: number) => number;
     readonly step_particles: (a: number, b: number, c: any, d: number, e: number, f: any, g: number, h: number, i: any, j: number, k: number, l: any, m: number, n: number, o: any, p: number, q: number, r: any, s: number, t: number, u: any, v: number, w: number, x: any, y: number, z: number, a1: any, b1: number, c1: number, d1: any, e1: number, f1: number, g1: any, h1: number, i1: number, j1: number, k1: number, l1: number, m1: number) => [number, number];
     readonly step_rigid_bodies: (a: number, b: number, c: any, d: number, e: number) => void;

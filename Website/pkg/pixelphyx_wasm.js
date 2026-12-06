@@ -297,15 +297,16 @@ export function render_cells(cells, wetness, heat, colors, width, height) {
  * @param {Float32Array | number[]} wetness
  * @param {Float32Array | number[]} heat
  * @param {Uint8Array | number[]} colors
+ * @param {Float32Array | number[]} variation
  * @param {Uint8Array | number[]} moving
  * @param {number} width
  * @param {number} height
  * @returns {Uint8Array}
  */
-export function render_composited_frame(cells, wetness, heat, colors, moving, width, height) {
-    const val6 = +width;
-    const val7 = +height;
-    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+export function render_composited_frame(cells, wetness, heat, colors, variation, moving, width, height) {
+    const val7 = +width;
+    const val8 = +height;
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5;
     try {
         ptr0 = passArray8ToWasm0(cells, wasm.__wbindgen_malloc);
         len0 = WASM_VECTOR_LEN;
@@ -315,20 +316,23 @@ export function render_composited_frame(cells, wetness, heat, colors, moving, wi
         len2 = WASM_VECTOR_LEN;
         ptr3 = passArray8ToWasm0(colors, wasm.__wbindgen_malloc);
         len3 = WASM_VECTOR_LEN;
-        ptr4 = passArray8ToWasm0(moving, wasm.__wbindgen_malloc);
+        ptr4 = passArrayF32ToWasm0(variation, wasm.__wbindgen_malloc);
         len4 = WASM_VECTOR_LEN;
+        ptr5 = passArray8ToWasm0(moving, wasm.__wbindgen_malloc);
+        len5 = WASM_VECTOR_LEN;
     } catch (e) {
-        if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 1, 1); }
+        if (ptr5) { wasm.__wbindgen_free(ptr5, len5 * 1, 1); }
+        if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 4, 4); }
         if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
         if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
         if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
         if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
         throw e;
     }
-    const ret = wasm.render_composited_frame(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val6, val7);
-    var v8 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    const ret = wasm.render_composited_frame(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, val7, val8);
+    var v9 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
     wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-    return v8;
+    return v9;
 }
 
 /**
@@ -337,15 +341,16 @@ export function render_composited_frame(cells, wetness, heat, colors, moving, wi
  * @param {Float32Array | number[]} wetness
  * @param {Float32Array | number[]} heat
  * @param {Uint8Array | number[]} colors
+ * @param {Float32Array | number[]} variation
  * @param {Uint8Array | number[]} moving
  * @param {number} width
  * @param {number} height
  * @returns {Uint8Array}
  */
-export function render_frame(cells, wetness, heat, colors, moving, width, height) {
-    const val6 = +width;
-    const val7 = +height;
-    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+export function render_frame(cells, wetness, heat, colors, variation, moving, width, height) {
+    const val7 = +width;
+    const val8 = +height;
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5;
     try {
         ptr0 = passArray8ToWasm0(cells, wasm.__wbindgen_malloc);
         len0 = WASM_VECTOR_LEN;
@@ -355,20 +360,23 @@ export function render_frame(cells, wetness, heat, colors, moving, width, height
         len2 = WASM_VECTOR_LEN;
         ptr3 = passArray8ToWasm0(colors, wasm.__wbindgen_malloc);
         len3 = WASM_VECTOR_LEN;
-        ptr4 = passArray8ToWasm0(moving, wasm.__wbindgen_malloc);
+        ptr4 = passArrayF32ToWasm0(variation, wasm.__wbindgen_malloc);
         len4 = WASM_VECTOR_LEN;
+        ptr5 = passArray8ToWasm0(moving, wasm.__wbindgen_malloc);
+        len5 = WASM_VECTOR_LEN;
     } catch (e) {
-        if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 1, 1); }
+        if (ptr5) { wasm.__wbindgen_free(ptr5, len5 * 1, 1); }
+        if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 4, 4); }
         if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 1, 1); }
         if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
         if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
         if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
         throw e;
     }
-    const ret = wasm.render_frame(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, val6, val7);
-    var v8 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    const ret = wasm.render_frame(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, val7, val8);
+    var v9 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
     wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-    return v8;
+    return v9;
 }
 
 /**
