@@ -635,7 +635,7 @@ async function connectLocalServer(){
     multiplayerLoading=(async()=>{
      const {createMultiplayer}=await import('./netcode/multiplayer.js?v='+encodeURIComponent(cacheVersion));
      multiplayer=createMultiplayer({
-      onStatus:setConnection,onLog:log,onOperation:applyOperation,onWorld:applyWorld,onRopes:applyRopeState,
+      onStatus:setConnection,onLog:log,onError:error=>alert('Multiplayer server error: '+(error?.message||String(error))),onOperation:applyOperation,onWorld:applyWorld,onRopes:applyRopeState,
       getWorld:()=>serialize(),
       getRopes:()=>({by:playerId,updatedAt:Date.now(),ropes:ropes.map(r=>({id:r.id,points:r.points.map(p=>[p.x,p.y,!!p.anchor])}))}),
       onPlayers:renderPlayers,
