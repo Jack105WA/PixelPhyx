@@ -1,6 +1,6 @@
 # PixelPhyx Multiplayer Server
 
-The server downloads the current game website from the main branch (Website/) into Server/Website on first startup and refreshes it when the website changes. It serves that local copy and relays multiplayer traffic. The player who creates a lobby is the authoritative simulation host; their normal game tab runs the simulation. Creating a lobby does not launch a second browser process.
+The server starts its HTTP/WebSocket relay immediately, then downloads the current game website from the main branch (Website/) into Server/Website in the background. It serves that local copy and relays multiplayer traffic. A failed or slow website download no longer prevents multiplayer connections; the local game page returns HTTP 503 until its files are ready. The player who creates a lobby is the authoritative simulation host; their normal game tab runs the simulation. Creating a lobby does not launch a second browser process.
 
 ## Start
 
@@ -9,7 +9,7 @@ Run Start Server.bat. The launcher asks how to configure Windows Firewall before
 - **All networks** allows TCP connections from any remote address. Use this only if you intend to expose the server beyond your tailnet.
 - **Skip** leaves Windows Firewall unchanged.
 
-Windows displays a User Account Control prompt when administrator permission is needed to create the firewall rule. The rule is reused on later launches. An internet connection is needed the first time so the server can download the website files and install Node dependencies. Website downloads are cached; unchanged files are not downloaded again.
+Windows displays a User Account Control prompt when administrator permission is needed to create the firewall rule. The rule is reused on later launches. An internet connection is needed the first time so the server can download the website files and install Node dependencies. The relay begins listening before the website download completes. Website downloads are cached; unchanged files are not downloaded again.
 
 Requirements: Node.js 20+. No browser automation package, separate browser installation, Rust, Cargo, wasm-pack, C/C++ compiler, or local build toolchain is required by the server. Only the relay's small Node.js dependencies are installed. The browser WASM engine is precompiled by GitHub Actions on main and downloaded with the website. The server's npm packages are installed automatically by the launcher.
 
