@@ -16,7 +16,7 @@ Status definitions are authoritative in the root `AGENTS.md`. In particular, `CO
 | Rope and airborne physics | NEEDS IMPROVEMENT | Dedicated JS solver handles rope contacts, rope motion, and airborne particle behavior; Rust rope stepping also exists. | Rope-to-particle interactions and ownership boundaries require careful review; do not duplicate solver behavior. | `Website/js/physics-engine.ts`, `Website/wasm/src/ropes.rs`, `Website/wasm/src/rigid_bodies.rs` |
 | Input rasterization | FUNCTIONAL | Rust/WASM maps pointers and paints circular brushes/line segments. | Test all tools, pointer edges, brush radii and canvas sizes after changes. | `Website/wasm/src/input.rs`, `Website/js/main.ts` |
 | Multiplayer client/netcode | NEEDS IMPROVEMENT | WebSocket codec, rooms, transport and synchronization are split into modules; snapshots and reliable operations are implemented. | Full host/client integration, reconnect, out-of-order update and host migration QA not verified here. | `Website/js/netcode/` |
-| Self-hosted server | NEEDS IMPROVEMENT | Node.js relay, lobby handling, headless authoritative simulation, launcher and YAML configuration exist. | Requires user-hosted process/network access; in-memory rooms do not persist; HTTPS requires WSS. No public matchmaking backend. | `Server/server.ts`, `Server/config.yml`, `Server/Start Server.bat` |
+| Self-hosted server | NEEDS IMPROVEMENT | Node.js relay, lobby handling, headless authoritative simulation, launcher and YAML configuration exist. Server updater source is pinned to the existing `main` branch; version bumped to 1.3.5 to force stale 1.3.4 installations to refresh. | Requires user-hosted process/network access; in-memory rooms do not persist; HTTPS requires WSS. Windows auto-update/startup has not yet been tested after the version bump. No public matchmaking backend. | `Server/server.js`, `Server/download-website.js`, `Server/version.json`, `Server/Start Server.bat` |
 | WASM build pipeline | FUNCTIONAL | GitHub Actions workflow builds Rust target and publishes `Website/pkg/`. | Confirm latest dedicated build workflow on demand; tracked generated package policy conflicts with README wording. | `.github/workflows/build-wasm.yml`, `Website/wasm/`, `Website/pkg/` |
 | Offline edition | FUNCTIONAL | Generator embeds runtime, WASM, font and assets into a standalone HTML file; CI validates generated output. | Manual offline `file://` and no-network browser test not performed in this review. | `Offline/build-offline.mjs`, `Offline/offline.html` |
 | GitHub Pages deployment | FUNCTIONAL | Workflow compiles TS, checks browser JS, assembles site and deploys Pages. A recent deployment completed successfully. | Re-run after changes; manual production smoke test not performed here. | `.github/workflows/pages.yml` |
@@ -49,3 +49,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Added deterministic, per-cell color variation in the Rust renderer, avoiding per-frame randomness, allocations, or simulation-state changes.
 - Refined the browser shell spacing, panel hierarchy, controls, canvas frame, and purple accent treatment.
 - Rust tests were added for stable/bounded variation and neutral empty-cell behavior. Test execution and browser visual verification remain pending.
+
+
+## 2026-12-06 — Server updater branch recovery
+
+- Confirmed `main` is the repository's only branch and `local-server` does not exist.
+- Bumped the server version to 1.3.5 to trigger launcher repair of stale 1.3.4 installations.
+- Windows launcher and website-download startup verification remain pending.
