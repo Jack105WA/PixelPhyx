@@ -133,3 +133,11 @@ No application source code was changed in this documentation bootstrap.
 - The default multiplayer connection previously targeted the website origin at `/pixelphyx`, which is not the relay endpoint on GitHub Pages. The connection now uses the shared server-address helper and defaults to port 3000 on the current hostname; a manually entered server address is preserved.
 - Updated `Website/js/netcode/multiplayer.ts` and `Website/js/netcode/multiplayer.js` together.
 - The server expects WebSocket connections at `/pixelphyx`; the client URL now matches that path and port. Live lobby creation still needs testing against a running server.
+
+
+## 2026-12-06 — Persistent particle color verification
+
+- WASM package rebuilt successfully with the new `variation` render-buffer argument and committed generated `Website/pkg/` artifacts.
+- GitHub Pages TypeScript compilation and browser JavaScript syntax checks passed; the Pages deployment completed successfully.
+- The standalone offline generator completed successfully after the generated WASM package update.
+- Manual browser visual testing, `cargo test`, and multiplayer cross-client visual checks remain outstanding.
