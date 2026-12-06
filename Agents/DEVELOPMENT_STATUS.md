@@ -124,3 +124,6 @@ Update this table after each meaningful implementation or test. Do not promote a
 - The relay now opens its configured listener before downloading the local website cache, so a website download failure cannot block WebSocket service startup.
 - Added explicit listener error logging and a listening status message; updater version is 1.3.9.
 - Static review only. A restart and remote Tailscale connection test are still required.
+
+
+| Secure Tailscale WebSocket transport | NEEDS IMPROVEMENT | Server startup configures Tailscale Serve when available; HTTPS hostnames are converted to WSS and use port 443. | Requires enabled tailnet HTTPS certificates, working Serve configuration, permitted tailnet ACLs, and a real remote browser connection test. | `Server/server.ts`, `Server/server.js`, `Website/js/main.ts`, `Website/js/main.js` |
