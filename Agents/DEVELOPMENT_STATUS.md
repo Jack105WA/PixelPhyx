@@ -82,3 +82,9 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Pixel rendering stays NEEDS IMPROVEMENT: shades are deterministic and survive snapshots; visual browser check pending.
 - Multiplayer client stays NEEDS IMPROVEMENT: default address fixed for public HTTPS pages; live host/client test pending.
+
+
+## 2026-12-06 — Enable lobby creation before connecting
+
+- Removed the initial disabled state from the Create server button. Clicking it now uses the existing connection flow and reports a connection error if the local or configured relay is unavailable.
+- This removes the requirement to press Connect to server first; a running relay is still required.
