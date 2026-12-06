@@ -42,3 +42,11 @@
 - Added stable, deterministic color variation to Rust/WASM particle rendering.
 - Added Rust tests covering variation stability, bounds, and empty-cell neutrality.
 - Refined interface spacing, panel surfaces, toolbar controls, canvas border, and purple accents.
+
+
+## 2026-12-06 — Server updater branch recovery
+
+- Confirmed `main` is the repository's only branch; `local-server` does not exist.
+- Bumped `Server/version.json` to `1.3.5` so existing launchers that already have `1.3.4` force-refresh the server runtime files from the launcher's configured `main` raw-content URL.
+- The refresh preserves the local `config.yml`; the website downloader already uses `main` and is unchanged.
+- Launcher refresh and a real Windows server startup still need verification on a host PC.
