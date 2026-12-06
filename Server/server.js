@@ -542,6 +542,26 @@ server.listen(settings.port, settings.host, () => {
   console.log('');
   console.log('  Forward TCP port ' + settings.port + ' on your router for internet access.');
   console.log('  Keep this window open while hosting.');
+  console.log('');
+
+  // HTTPS GitHub Pages clients cannot use plain ws:// to a Tailscale IP.
+  // When Tailscale is installed and connected, configure its HTTPS reverse
+  // proxy so browsers can connect securely with wss://<device>.ts.net.
+  const tailscale = spawnSync('tailscale', ['serve', '--bg', String(settings.port)], { encoding: 'utf8', timeout: 15000, windowsHide: true });
+  if (!tailscale.error && tailscale.status === 0) {
+    console.log('  Secure Tailscale access:');
+    const status = spawnSync('tailscale', ['serve', 'status'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+    const output = [tailscale.stdout, tailscale.stderr, status.stdout, status.stderr].filter(Boolean).join('\\n').trim();
+    if (output) console.log(output.split('\\n').map(line => '  ' + line).join('\\n'));
+    console.log('  Enter the https://...ts.net hostname in PixelPhyx (not the 100.x IP).');
+  } else if (tailscale.error && tailscale.error.code === 'ENOENT') {
+    console.log('  Tailscale CLI not found; secure Tailscale HTTPS proxy was not configured.');
+  } else {
+    const detail = [tailscale.stdout, tailscale.stderr, tailscale.error?.message].filter(Boolean).join(' ').trim();
+    console.log('  Could not configure Tailscale HTTPS automatically.');
+    if (detail) console.log('  ' + detail);
+    console.log('  Enable HTTPS certificates for your tailnet, then run: tailscale serve --bg ' + settings.port);
+  }
 
   // The relay is independent of the optional local website cache. Accept multiplayer
   // connections first, then download/refresh the local game files in the background.
