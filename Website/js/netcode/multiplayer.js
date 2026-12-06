@@ -54,6 +54,13 @@ function createClient() {
       const index = waiters.findIndex(item => item.type === type);
       if (index >= 0) { const item = waiters.splice(index, 1)[0]; clearTimeout(item.timer); item.resolve(value); }
     },
+    rejectWaiters(error) {
+      while (waiters.length) {
+        const item = waiters.shift();
+        clearTimeout(item.timer);
+        item.reject(error instanceof Error ? error : new Error(String(error || 'Server request failed.')));
+      }
+    },
     waitFor(type, action) {
       return new Promise((resolve, reject) => {
         const item = { type, resolve, reject, timer: setTimeout(() => {
@@ -81,7 +88,7 @@ function createClient() {
             if (!settled) { settled = true; clearTimeout(timeout); resolve(message.id); }
             client.send('identity', { name: 'Lab guest', color: '#65d6ad' }); client.send('list'); return;
           }
-          if (message.type === 'error') { client.emit('error', new Error(message.message)); return; }
+          if (message.type === 'error') { const error = new Error(message.message || 'The server rejected the request.'); client.rejectWaiters(error); client.emit('error', error); return; }
           if (message.type === 'lobbies') {
             client.cachedRoomList = (message.lobbies || []).map(item => ({
               name: String(item.room || ''),
