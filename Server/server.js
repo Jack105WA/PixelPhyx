@@ -516,14 +516,24 @@ wss.on('error', error => {
   }
   console.error('WebSocket server error:', error.message || error);
 });
-downloadWebsite(WEBSITE_ROOT).then(() => server.listen(settings.port, settings.host, () => {
+server.on('error', error => {
+  console.error('');
+  console.error('  Could not start the PixelPhyx server:', error.message || error);
+  if (error.code === 'EADDRINUSE') {
+    console.error('  Port ' + settings.port + ' is already in use. Close the other process or change server.port in config.yml.');
+  }
+  process.exitCode = 1;
+  clearInterval(heartbeat);
+});
+
+server.listen(settings.port, settings.host, () => {
   console.log('');
   console.log('  PixelPhyx Server');
   console.log('  ----------------');
+  console.log('  Status:     Listening');
   console.log('  Bind:       ' + settings.host);
   console.log('  Port:       ' + settings.port);
   const addresses = Object.values(os.networkInterfaces()).flat().filter(item => item && item.family === 'IPv4' && !item.internal).map(item => item.address);
-  console.log('  Game:       http://localhost:' + settings.port + '/');
   console.log('  Game:       http://localhost:' + settings.port + '/');
   console.log('  WebSocket:  ws://localhost:' + settings.port + '/pixelphyx');
   for (const address of addresses) console.log('  LAN URL:    ws://' + address + ':' + settings.port + '/pixelphyx');
@@ -532,9 +542,16 @@ downloadWebsite(WEBSITE_ROOT).then(() => server.listen(settings.port, settings.h
   console.log('');
   console.log('  Forward TCP port ' + settings.port + ' on your router for internet access.');
   console.log('  Keep this window open while hosting.');
-})).catch(error => {
-  console.error('Could not prepare PixelPhyx website files:', error.message);
-  process.exitCode = 1;
+
+  // The relay is independent of the optional local website cache. Accept multiplayer
+  // connections first, then download/refresh the local game files in the background.
+  downloadWebsite(WEBSITE_ROOT).then(() => {
+    console.log('  Website files are ready.');
+  }).catch(error => {
+    console.error('  Website download failed; the multiplayer relay is still online.');
+    console.error('  The local game page will return HTTP 503 until the files are repaired.');
+    console.error('  ' + (error.message || error));
+  });
 });
 function shutdown() {
   clearInterval(heartbeat);
