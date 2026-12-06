@@ -212,7 +212,7 @@ export function createMultiplayer(callbacks = {}) {
       try { state.playerId = await state.client.connect(); }
       catch (error) { state.client.dispose(); state.client = null; state.report('', 'CONNECTION FAILED'); throw error; }
       sync.setup(); rooms.setup();
-      state.client.on('error', error => state.log('Server error: ' + (error?.message || 'Unknown error')));
+      state.client.on('error', error => { state.log('Server error: ' + (error?.message || 'Unknown error')); callbacks.onError?.(error); });
       state.client.on('roomLeft', () => { state.roomName = ''; state.approvedPlayers.clear(); state.roster(); });
       state.client.on('disconnected', () => { if (!recovery) { recovery = Promise.resolve().finally(() => { recovery = null; }); state.report('', 'SERVER DISCONNECTED'); state.log('The local server connection was lost. Reconnect from the server menu.'); } });
       state.report('online', 'LOCAL SERVER ONLINE'); state.log('Connected to PixelPhyx local server.');
