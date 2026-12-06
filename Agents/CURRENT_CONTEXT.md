@@ -184,3 +184,12 @@ No application source code was changed in this documentation bootstrap.
 - Changed `Server/server.ts` and `Server/server.js` to listen first and download/refresh `Server/Website` in the background. `/health` and `/pixelphyx` are available as soon as the listener starts; only local static game-page requests return 503 until the website cache is ready.
 - Added explicit HTTP server startup errors and a `Status: Listening` console line. Bumped server updater to 1.3.9.
 - Still requires restart of the hosted server and an actual remote `/health` plus WebSocket test. Tailscale ACLs, server power state, and network reachability cannot be verified from repository inspection.
+
+
+## 2026-12-06 — Secure Tailscale WebSocket transport
+
+- Diagnosed the raw `ws://100.x.x.x:3000` connection design as incompatible with the HTTPS GitHub Pages origin: browsers block insecure WebSocket mixed content.
+- Server startup now attempts `tailscale serve --bg <configured-port>` when the Tailscale CLI is installed, then prints Serve status and instructs users to connect with the HTTPS `*.ts.net` hostname. Tailscale terminates TLS and proxies WebSocket upgrades to the local HTTP relay.
+- Server updater version is 1.4.0. The connect dialog now accepts HTTPS hostnames, converts them to WSS, and correctly defaults secure WSS connections to port 443 rather than port 3000. Direct WS connections still default to port 3000.
+- Updated Server/server.ts, Server/server.js, Website/js/main.ts, Website/js/main.js, server docs, and this context.
+- Requires server restart, Tailscale HTTPS certificates/Serve availability, and a real remote WSS test. A private tailnet hostname and ACLs cannot be verified from repository access.
