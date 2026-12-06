@@ -112,3 +112,9 @@
 - The room creator remains the authoritative simulation host in their normal browser tab, using the existing host-authoritative snapshot and operation synchronization.
 - Updated the server runtime pair and server README; bumped the server updater version to 1.3.7.
 - Live multiplayer and Windows updater verification remain pending.
+
+
+## 2026-12-06 — Remove Playwright from server install
+
+- Removed the unused Playwright dependency and headless-browser installation step. Lobby creation no longer needs a second browser process.
+- Bumped the server updater version to 1.3.8.
