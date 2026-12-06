@@ -35,3 +35,10 @@
 - Seeds stop at the first soil contact, including beside empty pockets, rather than falling through gaps in loose ground.
 - Seed germination checks the contacted soil's moisture directly. Grass remains pass-through foliage.
 - Updated online and offline Life implementations. Browser runtime testing remains pending.
+
+
+## 2026-12-06 — Particle color variation and UI refinement
+
+- Added stable, deterministic color variation to Rust/WASM particle rendering.
+- Added Rust tests covering variation stability, bounds, and empty-cell neutrality.
+- Refined interface spacing, panel surfaces, toolbar controls, canvas border, and purple accents.
