@@ -165,3 +165,11 @@ No application source code was changed in this documentation bootstrap.
 - The runtime logger now writes diagnostics to the browser console instead of discarding messages.
 - Server `error` messages reject pending WebSocket request waiters and are also surfaced through the UI callback. This is important because headless simulation startup can fail after the initial room-created response.
 - Paired TypeScript and JavaScript runtime files were updated. Live lobby verification is still pending.
+
+
+## 2026-12-06 — Multiplayer lobby creation repair
+
+- The server previously created a room and then attempted to start a second hidden browser through Playwright. If that browser launch or its game page failed, the server deleted the new room shortly after the client received `room-joined`.
+- Room creation now leaves the creator as the authoritative simulation host. This matches the existing client sync design and removes the hidden browser process from the critical lobby-creation path.
+- `Server/version.json` is now 1.3.7; the Windows launcher should refresh the server runtime files on its next start. Existing local `config.yml` is preserved.
+- Still required: restart the local server, verify lobby creation, then test a second client joining, approval, strokes, snapshots, and host disconnect. Do not mark multiplayer completed until these tests pass.
