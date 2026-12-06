@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -16,6 +17,7 @@ const config = yaml.load(fs.readFileSync(CONFIG_PATH, 'utf8')) || {};
 const settings = {
   host: String(config.server?.bind || '0.0.0.0'),
   port: Math.max(1, Math.min(65535, Number(config.server?.port) || 3000)),
+  tlsPort: Math.max(1, Math.min(65535, Number(config.server?.tls_port) || 3443)),
   maxPlayers: Math.max(1, Math.min(64, Number(config.server?.max_players) || 16)),
   lobbyCount: Math.max(1, Math.min(100, Number(config.server?.lobby_count) || 20)),
   name: String(config.server?.name || 'PixelPhyx Server').slice(0, 48),
@@ -456,6 +458,36 @@ function handle(client, message) {
     default: throw new Error('Unknown server message.');
   }
 }
+async function startTailscaleTls() {
+  const status = spawnSync('tailscale', ['status', '--json'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  if (status.error) throw new Error(status.error.code === 'ENOENT' ? 'Tailscale CLI is not installed.' : status.error.message);
+  if (status.status !== 0) throw new Error((status.stderr || status.stdout || 'Tailscale is not connected.').trim());
+  let hostname = '';
+  try { hostname = String(JSON.parse(status.stdout).Self?.DNSName || '').replace(/\\.$/, ''); }
+  catch { throw new Error('Could not read this device hostname from Tailscale.'); }
+  if (!hostname || !hostname.includes('.')) throw new Error('Tailscale did not provide a MagicDNS hostname.');
+  const certFile = path.join(os.tmpdir(), 'pixelphyx-tailscale-' + process.pid + '.crt');
+  const keyFile = path.join(os.tmpdir(), 'pixelphyx-tailscale-' + process.pid + '.key');
+  const cert = spawnSync('tailscale', ['cert', '--cert-file=' + certFile, '--key-file=' + keyFile, '--min-validity=168h', hostname], { encoding: 'utf8', timeout: 30000, windowsHide: true });
+  if (cert.error || cert.status !== 0) throw new Error((cert.stderr || cert.stdout || cert.error?.message || 'Certificate issuance failed. Enable HTTPS certificates for your tailnet.').trim());
+  const secureServer = https.createServer({ cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }, (req, res) => {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+    res.end('PixelPhyx secure multiplayer relay is online. Connect using /pixelphyx.');
+  });
+  attachRelay(secureServer, 'Secure');
+  secureServer.on('error', error => console.error('  Secure listener error:', error.message || error));
+  await new Promise((resolve, reject) => {
+    secureServer.once('error', reject);
+    secureServer.listen(settings.tlsPort, settings.host, () => {
+      secureServer.removeListener('error', reject);
+      resolve();
+    });
+  });
+  globalThis.__pixelphyxSecureServer = secureServer;
+  console.log('  Secure WebSocket: wss://' + hostname + ':' + settings.tlsPort + '/pixelphyx');
+  console.log('  Tailscale Serve is not required.');
+}
+
 const server = http.createServer((req, res) => {
   const pathname = (req.url || '/').split('?')[0];
   if (pathname === '/health') {
@@ -470,30 +502,37 @@ const server = http.createServer((req, res) => {
   res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
   res.end('PixelPhyx game files are not installed. Restart the server with internet access to download them.');
 });
-const wss = new WebSocket.Server({ server, path: '/pixelphyx', maxPayload: settings.maxPayloadBytes });
-wss.on('connection', socket => {
-  const client = { id: crypto.randomUUID(), socket, name: 'Lab guest', color: '#65d6ad', room: null, number: 0, approved: false };
-  clients.set(client.id, client);
-  socket.on('message', raw => {
-    try { handle(client, JSON.parse(raw.toString())); }
-    catch (error) { send(socket, 'error', { message: error.message || 'Server error.' }); }
+const relayServers = [];
+function attachRelay(serverInstance, label) {
+  const relay = new WebSocket.Server({ server: serverInstance, path: '/pixelphyx', maxPayload: settings.maxPayloadBytes });
+  relayServers.push(relay);
+    relay.on('connection', socket => {
+    const client = { id: crypto.randomUUID(), socket, name: 'Lab guest', color: '#65d6ad', room: null, number: 0, approved: false };
+    clients.set(client.id, client);
+    socket.on('message', raw => {
+      try { handle(client, JSON.parse(raw.toString())); }
+      catch (error) { send(socket, 'error', { message: error.message || 'Server error.' }); }
+    });
+    socket.on('close', () => { removeFromRoom(client); clients.delete(client.id); });
+    socket.on('error', () => {});
+    send(socket, 'welcome', {
+      id: client.id, server: settings.name, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount,
+      network: {
+        snapshotIntervalMs: settings.snapshotIntervalMs,
+        ropeUpdateIntervalMs: settings.ropeUpdateIntervalMs,
+        cursorUpdates: settings.cursorUpdates,
+        cursorUpdateIntervalMs: settings.cursorUpdateIntervalMs,
+        predictionEnabled: settings.predictionEnabled,
+        snapshotChunkBytes: settings.snapshotChunkBytes,
+        maxSnapshotBytes: settings.maxSnapshotBytes
+      }
+    });
+    send(socket, 'lobbies', { lobbies: lobbyList() });
   });
-  socket.on('close', () => { removeFromRoom(client); clients.delete(client.id); });
-  socket.on('error', () => {});
-  send(socket, 'welcome', {
-    id: client.id, server: settings.name, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount,
-    network: {
-      snapshotIntervalMs: settings.snapshotIntervalMs,
-      ropeUpdateIntervalMs: settings.ropeUpdateIntervalMs,
-      cursorUpdates: settings.cursorUpdates,
-      cursorUpdateIntervalMs: settings.cursorUpdateIntervalMs,
-      predictionEnabled: settings.predictionEnabled,
-      snapshotChunkBytes: settings.snapshotChunkBytes,
-      maxSnapshotBytes: settings.maxSnapshotBytes
-    }
-  });
-  send(socket, 'lobbies', { lobbies: lobbyList() });
-});
+  relay.on('error', error => console.error(label + ' WebSocket error:', error.message || error));
+  return relay;
+}
+attachRelay(server, 'Local');
 const heartbeat = setInterval(() => {
   for (const client of clients.values()) {
     if (client.socket.readyState === WebSocket.OPEN) send(client.socket, 'ping');
@@ -536,6 +575,7 @@ server.listen(settings.port, settings.host, () => {
   const addresses = Object.values(os.networkInterfaces()).flat().filter(item => item && item.family === 'IPv4' && !item.internal).map(item => item.address);
   console.log('  Game:       http://localhost:' + settings.port + '/');
   console.log('  WebSocket:  ws://localhost:' + settings.port + '/pixelphyx');
+  console.log('  Secure port: ' + settings.tlsPort + ' (direct WSS)');
   for (const address of addresses) console.log('  LAN URL:    ws://' + address + ':' + settings.port + '/pixelphyx');
   console.log('  Max players per lobby: ' + settings.maxPlayers);
   console.log('  Lobby limit: ' + settings.lobbyCount);
@@ -544,24 +584,8 @@ server.listen(settings.port, settings.host, () => {
   console.log('  Keep this window open while hosting.');
   console.log('');
 
-  // HTTPS GitHub Pages clients cannot use plain ws:// to a Tailscale IP.
-  // When Tailscale is installed and connected, configure its HTTPS reverse
-  // proxy so browsers can connect securely with wss://<device>.ts.net.
-  const tailscale = spawnSync('tailscale', ['serve', '--bg', String(settings.port)], { encoding: 'utf8', timeout: 15000, windowsHide: true });
-  if (!tailscale.error && tailscale.status === 0) {
-    console.log('  Secure Tailscale access:');
-    const status = spawnSync('tailscale', ['serve', 'status'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
-    const output = [tailscale.stdout, tailscale.stderr, status.stdout, status.stderr].filter(Boolean).join('\n').trim();
-    if (output) console.log(output.split('\n').map(line => '  ' + line).join('\n'));
-    console.log('  Enter the https://...ts.net hostname in PixelPhyx (not the 100.x IP).');
-  } else if (tailscale.error && tailscale.error.code === 'ENOENT') {
-    console.log('  Tailscale CLI not found; secure Tailscale HTTPS proxy was not configured.');
-  } else {
-    const detail = [tailscale.stdout, tailscale.stderr, tailscale.error?.message].filter(Boolean).join(' ').trim();
-    console.log('  Could not configure Tailscale HTTPS automatically.');
-    if (detail) console.log('  ' + detail);
-    console.log('  Enable HTTPS certificates for your tailnet, then run: tailscale serve --bg ' + settings.port);
-  }
+  // Start a direct TLS listener with a Tailscale-issued certificate; no Serve proxy is used.
+  startTailscaleTls().catch(error => console.log('  Secure Tailscale listener unavailable: ' + error.message));
 
   // The relay is independent of the optional local website cache. Accept multiplayer
   // connections first, then download/refresh the local game files in the background.
@@ -578,6 +602,7 @@ function shutdown() {
   for (const room of rooms.values()) closeSimulation(room.name);
   for (const client of clients.values()) { send(client.socket, 'server-shutdown'); client.socket.close(); }
   server.close(() => process.exit(0));
+  if (globalThis.__pixelphyxSecureServer) globalThis.__pixelphyxSecureServer.close();
   setTimeout(() => process.exit(0), 2000).unref();
 }
 process.on('SIGINT', shutdown);
