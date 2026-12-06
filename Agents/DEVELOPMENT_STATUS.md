@@ -12,7 +12,7 @@ Status definitions are authoritative in the root `AGENTS.md`. In particular, `CO
 | Life and vegetation | NEEDS IMPROVEMENT | Multiple plant definitions and growth logic exist, with soil and grass material support. Seeds pass through grass, stop at first soil contact (including beside air pockets), and germinate using contacted-soil moisture. | Procedural growth, environmental conditions, spread and seed germination still need browser behavior testing. | `Website/js/life.ts`, `Website/js/main.ts` |
 | Particle/grid physics | FUNCTIONAL | Rust exports particle stepping; JS integrates world orchestration and visual interpolation. | Runtime performance and edge cases not manually profiled in this review. | `Website/wasm/src/grid.rs`, `Website/wasm/src/engine.rs`, `Website/js/wasm-engine.ts` |
 | Chemistry/reactions | FUNCTIONAL | Rust chemistry module and consolidated WASM step entry point exist. | Verify reaction edge cases and state-array compatibility when changing materials. | `Website/wasm/src/chemistry.rs`, `Website/wasm/src/lib.rs` |
-| Pixel rendering | FUNCTIONAL | Rust/WASM rendering and compositing exports are integrated through wrapper. | Browser visual regression/performance test not run in this review. | `Website/wasm/src/render.rs`, `Website/js/wasm-engine.ts` |
+| Pixel rendering | NEEDS IMPROVEMENT | Rust/WASM rendering and compositing now apply stable per-cell color variation for more natural particle texture. | Run Rust tests and browser visual/performance checks; variation is position-derived and does not persist as a particle identity when a particle moves. | `Website/wasm/src/render.rs`, `Website/js/wasm-engine.ts` |
 | Rope and airborne physics | NEEDS IMPROVEMENT | Dedicated JS solver handles rope contacts, rope motion, and airborne particle behavior; Rust rope stepping also exists. | Rope-to-particle interactions and ownership boundaries require careful review; do not duplicate solver behavior. | `Website/js/physics-engine.ts`, `Website/wasm/src/ropes.rs`, `Website/wasm/src/rigid_bodies.rs` |
 | Input rasterization | FUNCTIONAL | Rust/WASM maps pointers and paints circular brushes/line segments. | Test all tools, pointer edges, brush radii and canvas sizes after changes. | `Website/wasm/src/input.rs`, `Website/js/main.ts` |
 | Multiplayer client/netcode | NEEDS IMPROVEMENT | WebSocket codec, rooms, transport and synchronization are split into modules; snapshots and reliable operations are implemented. | Full host/client integration, reconnect, out-of-order update and host migration QA not verified here. | `Website/js/netcode/` |
@@ -42,3 +42,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Grass was removed from the placeable Materials list; automatic grass growth and its internal material ID remain enabled.
 - TypeScript/JavaScript and the static material-count placeholder were updated. Runtime browser/offline verification is pending.
+
+
+## 2026-12-06 — Particle color variation and UI refinement
+
+- Added deterministic, per-cell color variation in the Rust renderer, avoiding per-frame randomness, allocations, or simulation-state changes.
+- Refined the browser shell spacing, panel hierarchy, controls, canvas frame, and purple accent treatment.
+- Rust tests were added for stable/bounded variation and neutral empty-cell behavior. Test execution and browser visual verification remain pending.
