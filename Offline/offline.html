@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="pixelphyx-offline-build" content="f83a26993b4f59de">
+<meta name="pixelphyx-offline-build" content="2e808e4569848af6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10151e">
@@ -1359,14 +1359,14 @@ let stopLobbyGallery=null;
 async function openLobbyGallery(){
  updateCurrentRoomUI();
  openModal('roomModal');
- document.querySelector('#lobbyGallery').innerHTML='<div class="lobby-empty">Enter a server IP or address, then connect.</div>';
+ document.querySelector('#lobbyGallery').innerHTML='<div class="lobby-empty">Enter a secure Tailscale HTTPS address or a local server address, then connect.</div>';
  document.querySelector('#lobbyCapacity').textContent='Not connected';
 }
 async function connectToEnteredServer(){
  const input=document.querySelector('#serverAddress');
  const button=document.querySelector('#connectServer');
  const raw=input.value.trim();
- if(!raw){alert('Enter the server IP address first.');input.focus();return}
+ if(!raw){alert('Enter the server address first.');input.focus();return}
  let address=raw;
  if(/^https:\/\//i.test(address))address='wss://'+address.slice(8);
  else if(/^http:\/\//i.test(address))address='ws://'+address.slice(7);
@@ -1374,12 +1374,14 @@ async function connectToEnteredServer(){
  try{
   const parsed=new URL(address);
   if(!['ws:','wss:'].includes(parsed.protocol))throw new Error();
-  if(!parsed.port)parsed.port='3000';
+  // Tailscale Serve terminates TLS on standard HTTPS port 443. Direct
+  // ws:// connections continue to use the relay's configured port (3000).
+  if(!parsed.port)parsed.port=parsed.protocol==='wss:'?'443':'3000';
   parsed.pathname='';
   parsed.search='';
   parsed.hash='';
   address=parsed.origin;
- }catch{alert('Enter a valid IP or address, for example 192.168.1.25:3000');input.focus();return}
+ }catch{alert('Enter a server address, for example https://device.tailnet.ts.net or 192.168.1.25:3000');input.focus();return}
  const previous=localStorage.getItem('pixelphyx-server-address')||'';
  if(previous!==address&&multiplayer){await multiplayer.disconnect();multiplayer=null;multiplayerLoading=null}
  localStorage.setItem('pixelphyx-server-address',address);
