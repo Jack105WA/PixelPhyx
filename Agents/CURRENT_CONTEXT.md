@@ -158,3 +158,10 @@ No application source code was changed in this documentation bootstrap.
 - Create server click handling was moved to a document-level capture-phase listener in `Website/js/main.js` so the action cannot be swallowed by bubbling modal/gallery handlers.
 - The handler logs immediately before connecting, and reports the specific error if lobby creation fails.
 - Deployment/live relay verification is still required.
+
+
+## 2026-12-06 — Multiplayer lobby failure diagnostics
+
+- The runtime logger now writes diagnostics to the browser console instead of discarding messages.
+- Server `error` messages reject pending WebSocket request waiters and are also surfaced through the UI callback. This is important because headless simulation startup can fail after the initial room-created response.
+- Paired TypeScript and JavaScript runtime files were updated. Live lobby verification is still pending.
