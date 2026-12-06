@@ -57,7 +57,7 @@ The exact call sequence is owned by the runtime. Keep module boundaries stable a
 - Clients send edits/operations to the room host; the host validates/receives approved operations, applies them, assigns ordered revisions, and relays them to peers.
 - The host sends chunked world snapshots and rope state. Clients apply host state and use revisions to avoid stale snapshots overwriting newer operations.
 - Cursor updates are low-reliability presence data; gameplay edits and required snapshot chunks use reliable delivery.
-- The server manages lobby membership, join approval, message routing, and isolated headless browser sessions. The room host remains the simulation authority; host departure requires authority reassignment.
+- The server manages lobby membership, join approval, and message routing. The player who creates a room is the simulation authority and runs the simulation in their normal browser tab; the relay does not launch a hidden browser. Host departure requires authority reassignment.
 - Room/world state is in memory. It is not durable storage.
 - A browser served over HTTPS cannot connect to a plain `ws://` endpoint; configure a TLS reverse proxy and WSS.
 
