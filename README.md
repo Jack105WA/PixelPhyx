@@ -1,6 +1,6 @@
 # PixelPhyx ![Logo](https://github.com/Jack105WA/PixelPhyx/blob/main/assets/PixelPhyxLOGO.svg?raw=true)
 
-Pixelphyx is a online 2D Physics Simulator ![pencil](https://github.com/Jack105WA/PixelPhyx/blob/main/assets/pencil.svg?raw=true) featuring multiplayer ![globe](https://github.com/Jack105WA/PixelPhyx/blob/main/assets/globe.svg?raw=true), Simulated Reactions and more!
+Pixelphyx is a online 2D Physics Simulator ![pencil](https://github.com/Jack105WA/PixelPhyx/blob/main/assets/pencil.svg?raw=true) featuring multiplayer ![globe](https://github.com/Jack105WA/PixelPhyx/blob/main/assets/globe.svg?raw=true), Simulated Reactions and more! Coded by AI
 
 ## Play online
 
