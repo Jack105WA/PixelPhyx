@@ -93,6 +93,12 @@ header{height:58px;padding:0 18px;background:#0e1622f2;box-shadow:0 3px 16px #00
 @media(max-width:1120px){.layout{grid-template-columns:218px minmax(0,1fr)}}
 @media(max-width:680px){header{height:54px}.layout{padding:7px}.center{gap:7px}.bottom-simulation-controls{padding-bottom:3px}}
 
+/* UI polish: touch targets, scrolling, motion preferences */
+@media(pointer:coarse){.btn,button,select{min-height:40px}.tool{min-height:44px}.material{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.left-panel,.right-panel,.custom-manager-list{scrollbar-width:thin;scrollbar-color:#4b3a78 transparent}
+button:disabled,.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:active,.tool:active,.material:active{transform:translateY(1px)}
 </style>
 </head>
 <body>

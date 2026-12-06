@@ -79,3 +79,9 @@
 - Fixed the default multiplayer WebSocket URL to use the configured server address, or the current hostname on port 3000, instead of the GitHub Pages origin and `/pixelphyx` path.
 - This allows the Online menu to connect to the self-hosted relay endpoint expected by `Server/server.js`.
 - Updated the paired `Website/js/netcode/multiplayer.ts` and `.js` sources. GitHub Pages build and live lobby creation still require verification.
+
+
+## 2026-12-06
+- Fixed: particle shades reshuffling on multiplayer snapshots; shades are now deterministic and preserved for unchanged cells.
+- Fixed: default multiplayer address on public HTTPS pages now targets a local relay.
+- Changed: small UI polish (touch targets, reduced motion, scrollbars, button states).

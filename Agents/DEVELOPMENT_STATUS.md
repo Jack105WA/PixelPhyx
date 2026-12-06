@@ -76,3 +76,9 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Fixed the client using the GitHub Pages host and path as its default WebSocket endpoint. It now uses the shared `serverAddress()` helper, which targets `ws(s)://<hostname>:3000/pixelphyx` when no custom server address is saved and preserves an explicitly entered server address.
 - Updated `Website/js/netcode/multiplayer.ts` and its paired JavaScript runtime.
 - Static source verification passed. GitHub Pages build and actual lobby creation remain pending.
+
+
+## 2026-12-06 — Shade persistence and multiplayer default address
+
+- Pixel rendering stays NEEDS IMPROVEMENT: shades are deterministic and survive snapshots; visual browser check pending.
+- Multiplayer client stays NEEDS IMPROVEMENT: default address fixed for public HTTPS pages; live host/client test pending.

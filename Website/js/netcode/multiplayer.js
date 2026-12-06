@@ -7,8 +7,13 @@ const [{ createServerSync }, { createServerRooms }] = await Promise.all([
 function serverAddress() {
   const saved = localStorage.getItem('pixelphyx-server-address') || '';
   if (saved) return saved.replace(/\/$/, '') + '/pixelphyx';
+  const host = location.hostname;
+  const local = !host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith('.local');
+  // A public HTTPS site (such as GitHub Pages) has no relay on port 3000. Browsers allow
+  // ws://localhost from secure pages, so default to a relay running on this computer.
+  if (location.protocol === 'https:' && !local) return 'ws://localhost:3000/pixelphyx';
   const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return scheme + '//' + location.hostname + ':3000/pixelphyx';
+  return scheme + '//' + (host || 'localhost') + ':3000/pixelphyx';
 }
 function revive(value) {
   if (!value || typeof value !== 'object') return value;

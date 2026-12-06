@@ -141,3 +141,13 @@ No application source code was changed in this documentation bootstrap.
 - GitHub Pages TypeScript compilation and browser JavaScript syntax checks passed; the Pages deployment completed successfully.
 - The standalone offline generator completed successfully after the generated WASM package update.
 - Manual browser visual testing, `cargo test`, and multiplayer cross-client visual checks remain outstanding.
+
+
+## 2026-12-06 — Shade persistence, multiplayer default address, UI polish
+
+- Particle shades are now assigned by a deterministic hash of cell index and material (`shadeFor` in `main.ts`), replacing `Math.random()`, so clients agree on new cells.
+- Remote snapshots no longer wipe all shades. Only cells whose material changed are reset, which stops particle colors from reshuffling on every snapshot.
+- Default relay address: a public HTTPS page (for example GitHub Pages) now defaults to `ws://localhost:3000/pixelphyx` instead of the invalid `wss://<site>:3000`. LAN and HTTP pages keep `hostname:3000`. A manually entered address is unchanged.
+- Added small UI CSS polish in `Website/index.html`: coarse-pointer touch targets, reduced-motion support, thin scrollbars, disabled and pressed button states.
+- Modified: `Website/js/main.ts/.js`, `Website/js/netcode/multiplayer.ts/.js`, `Website/index.html`, `Offline/offline.html` (regenerated).
+- Checks run: `node --check` on changed JS, `tsc --noEmit`, offline build. Not run: browser visual test, live two-player session, `cargo test`.
