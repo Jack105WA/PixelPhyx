@@ -56,3 +56,9 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Confirmed `main` is the repository's only branch and `local-server` does not exist.
 - Bumped the server version to 1.3.5 to trigger launcher repair of stale 1.3.4 installations.
 - Windows launcher and website-download startup verification remain pending.
+
+
+## 2026-12-06 — Interpolation erase fix
+
+- The main runtime erase helper now removes particles at their interpolated display position, clears their destination cell and associated state, and invalidates the stale movement entry.
+- Updated Website/js/main.ts and Website/js/main.js together. TypeScript/build, browser, offline, and multiplayer verification have not yet been run for this fix.
