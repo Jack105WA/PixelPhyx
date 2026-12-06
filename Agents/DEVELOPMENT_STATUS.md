@@ -110,3 +110,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - This removes browser auto-detection and Playwright startup as a prerequisite for creating a lobby. The relay still requires Node.js 20+ and a reachable WebSocket connection.
 - Updated paired `Server/server.ts` and `Server/server.js`; bumped `Server/version.json` to 1.3.7 so existing launchers refresh the server runtime.
 - Static source review only. A live lobby, two-client join, host disconnect, and Windows updater test remain necessary.
+
+
+## 2026-12-06 — Remove unused browser automation dependency
+
+- Removed Playwright from the server's production dependencies and launcher setup because room creation now uses the creator's browser as the authoritative host.
+- Bumped the server updater version to 1.3.8 so existing installations refresh the launcher-managed server files and package manifest.
+- Runtime multiplayer verification remains pending.
