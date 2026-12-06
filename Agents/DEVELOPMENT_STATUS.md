@@ -117,3 +117,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Removed Playwright from the server's production dependencies and launcher setup because room creation now uses the creator's browser as the authoritative host.
 - Bumped the server updater version to 1.3.8 so existing installations refresh the launcher-managed server files and package manifest.
 - Runtime multiplayer verification remains pending.
+
+
+## 2026-12-06 — Relay startup availability
+
+- The relay now opens its configured listener before downloading the local website cache, so a website download failure cannot block WebSocket service startup.
+- Added explicit listener error logging and a listening status message; updater version is 1.3.9.
+- Static review only. A restart and remote Tailscale connection test are still required.
