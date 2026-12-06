@@ -97,3 +97,10 @@
 
 - Moved lobby creation to a document-level capture-phase click handler so the action is not lost to modal/gallery event handlers.
 - Added an immediate activity-log entry and clearer error reporting when lobby creation starts or fails.
+
+
+## 2026-12-06 — Expose multiplayer startup errors
+
+- Replaced the no-op runtime logger with console diagnostics.
+- WebSocket server errors now reject pending request waiters and are surfaced to the user, including asynchronous headless-simulation startup failures that arrive after room creation.
+- Updated paired TypeScript and JavaScript sources.
