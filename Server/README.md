@@ -21,7 +21,7 @@ The launcher repairs missing server files from GitHub before running Node. It al
 
 ## Remote players
 
-For Tailscale, players connect to the host's Tailscale IP address on the configured TCP port (default 3000). Both players must be signed into the same tailnet, and the tailnet's access-control policy must permit the connection. The Tailscale-only firewall option restricts inbound connections to Tailscale's address range.
+For Tailscale, the server automatically attempts to configure Tailscale Serve on startup when the Tailscale CLI is installed and connected. Serve provides an HTTPS hostname with a valid certificate and proxies secure WebSocket traffic to the local relay. Copy the `https://...ts.net` hostname printed by `tailscale serve status` and enter that hostname in PixelPhyx. The game converts it to `wss://` on port 443. Do not enter the raw `100.x` Tailscale IP from the HTTPS GitHub Pages site: browsers block insecure `ws://` connections from HTTPS pages. Both players must be signed into the same tailnet, and the tailnet's access-control policy must permit the connection. The Tailscale-only firewall option restricts direct inbound connections to Tailscale's address range. Tailscale Serve requires HTTPS certificates to be enabled for the tailnet; if automatic setup reports that requirement, run `tailscale serve --bg 3000` after enabling HTTPS in the Tailscale admin console.
 
 For public internet access, choose All networks, then forward TCP port 3000 to the hosting PC on your router. HTTPS deployments require a TLS reverse proxy and WSS.
 
