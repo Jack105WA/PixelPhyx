@@ -141,3 +141,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Reworked erasing around a shared segment-based path. It removes particles at their interpolated screen position, clears destination cell state, and rebuilds all interpolation lookup structures from surviving cells.
 - Local erase pointer samples and multiplayer erase stroke points are connected into continuous segments; this also closes gaps left by sparse pointer events.
 - Updated `Website/js/main.ts` and `Website/js/main.js`. TypeScript compilation, Pages deployment, offline regeneration, and browser reproduction testing are pending; keep rendering/core orchestration at NEEDS IMPROVEMENT until visually verified.
+
+
+## 2026-12-06 — Automatic secure tunnel fallback
+
+- Added automatic LocalTunnel fallback when Tailscale TLS setup fails. The server prints a temporary public WSS URL using port 443.
+- Client secure WebSocket URL normalization now uses standard port 443 unless an explicit port is supplied. Direct Tailscale TLS continues to use its explicit port 3443.
+- Live tunnel availability, browser handshake, and two-client lobby/simulation tests remain unverified. Multiplayer remains NEEDS IMPROVEMENT until those tests pass.
