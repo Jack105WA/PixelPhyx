@@ -209,3 +209,11 @@ No application source code was changed in this documentation bootstrap.
 - Reworked the erase path as `eraseSegment`. It checks moving particles at their current interpolated positions along the brush segment, clears destination cell state, rebuilds interpolation indexes from surviving cells, and removes invalid pending snapshot moves.
 - Local pointer samples and remote multiplayer erase points now connect as continuous brush segments.
 - Modified `Website/js/main.ts` and `Website/js/main.js`. Pages TypeScript compilation, offline generation, and actual browser reproduction testing are pending. Do not mark the issue completed until the visual regression is checked.
+
+
+## 2026-12-06 — Automatic secure tunnel fallback
+
+- Added LocalTunnel as an automatic fallback when direct Tailscale TLS certificate setup fails. The relay remains local on port 3000; the temporary public tunnel forwards WebSocket traffic and prints a WSS URL on standard port 443.
+- Updated the server dependency manifest and launcher to install LocalTunnel when missing. Server updater version is 1.4.2.
+- Changed HTTPS/WSS client URL normalization to default to port 443; direct Tailscale TLS URLs must retain the explicit port 3443 printed by the server.
+- Live public tunnel and two-client tests have not yet been run. Public tunnel URLs are temporary and should be kept private.
