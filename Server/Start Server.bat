@@ -28,7 +28,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
  "$ErrorActionPreference='Stop'; $base='https://raw.githubusercontent.com/Jack105WA/PixelPhyx/main/Server';" ^
  "$updateAll=$false;" ^
  "try { $remote=Invoke-RestMethod ($base+'/version.json'); if(Test-Path 'version.json') { $local=Get-Content 'version.json' -Raw | ConvertFrom-Json; if($remote.version -ne $local.version) { $updateAll=$true; Write-Host ('Updating server to '+$remote.version) } } else { $updateAll=$true } } catch { Write-Host 'Version check unavailable; repairing missing files only.' }" ^
- "$required=@('server.js','download-website.js','package.json','README.md','Configure Firewall.ps1','version.json');" ^
+ "$required=@('server.js','download-website.js','package.json','README.md','version.json');" ^
  "foreach($f in $required) {" ^
  "  if($updateAll -or !(Test-Path -LiteralPath $f)) {" ^
  "    $tmp=$f+'.download'; Invoke-WebRequest -UseBasicParsing ($base+'/'+[uri]::EscapeDataString($f)) -OutFile $tmp; Move-Item -Force $tmp $f; Write-Host ('Installed '+$f)" ^
@@ -43,20 +43,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo Windows Firewall setup:
-echo   [T] Allow Tailscale connections only (recommended)
-echo   [A] Allow connections from all networks
-echo   [N] Skip firewall changes
-choice /c TAN /n /m "Select T, A, or N: "
-if errorlevel 3 goto firewall_done
-if errorlevel 2 (
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Configure Firewall.ps1" -Mode All
-  goto firewall_done
-)
-if errorlevel 1 (
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Configure Firewall.ps1" -Mode Tailscale
-)
-:firewall_done
+echo Starting PixelPhyx server...
+echo.
 
 if not exist "node_modules\ws\package.json" (
   echo Installing server dependencies...
@@ -72,16 +60,6 @@ if not exist "node_modules\localtunnel\package.json" (
   call npm install --omit=dev --no-audit --no-fund
   if errorlevel 1 (
     echo Secure tunnel dependency installation failed.
-    pause
-    exit /b 1
-  )
-)
-
-if not exist "node_modules\playwright-core\package.json" (
-  echo Installing headless browser support...
-  call npm install --omit=dev --no-audit --no-fund
-  if errorlevel 1 (
-    echo Browser support installation failed.
     pause
     exit /b 1
   )
