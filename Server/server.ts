@@ -1,16 +1,13 @@
 'use strict';
 
 const http = require('node:http');
-const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const os = require('node:os');
-const { spawn, spawnSync } = require('node:child_process');
 const WebSocket = require('ws');
 const yaml = require('js-yaml');
 const { downloadWebsite } = require('./download-website');
-const localtunnel = require('localtunnel');
 
 const ROOT = __dirname;
 const CONFIG_PATH = path.join(ROOT, 'config.yml');
@@ -18,11 +15,9 @@ const config = yaml.load(fs.readFileSync(CONFIG_PATH, 'utf8')) || {};
 const settings = {
   host: String(config.server?.bind || '0.0.0.0'),
   port: Math.max(1, Math.min(65535, Number(config.server?.port) || 3000)),
-  tlsPort: Math.max(1, Math.min(65535, Number(config.server?.tls_port) || 3443)),
   maxPlayers: Math.max(1, Math.min(64, Number(config.server?.max_players) || 16)),
   lobbyCount: Math.max(1, Math.min(100, Number(config.server?.lobby_count) || 20)),
   name: String(config.server?.name || 'PixelPhyx Server').slice(0, 48),
-  publicAddress: String(config.server?.public_address || '').trim(),
   heartbeatMs: Math.max(5000, Number(config.network?.heartbeat_ms) || 15000),
   snapshotIntervalMs: Math.max(750, Math.min(5000, Number(config.network?.snapshot_interval_ms) || 1000)),
   ropeUpdateIntervalMs: Math.max(20, Math.min(1000, Number(config.network?.rope_update_interval_ms) || 50)),
@@ -42,108 +37,16 @@ const rooms = new Map();
 const clients = new Map();
 let nextPlayerNumber = 1;
 
-
-function findBrowser() {
-  const envPath = process.env.PIXELPHYX_BROWSER_PATH || process.env.PIXELPHYX_CHROME_PATH || process.env.CHROME_PATH;
-  const candidates = [
-    envPath && { executable: envPath, engine: process.env.PIXELPHYX_BROWSER_ENGINE || 'chromium', name: 'custom browser' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'Google/Chrome/Application/chrome.exe'), engine:'chromium', name:'Google Chrome' },
-    process.env['PROGRAMFILES(X86)'] && { executable: path.join(process.env['PROGRAMFILES(X86)'],'Google/Chrome/Application/chrome.exe'), engine:'chromium', name:'Google Chrome' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'Google/Chrome/Application/chrome.exe'), engine:'chromium', name:'Google Chrome' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'Microsoft/Edge/Application/msedge.exe'), engine:'chromium', name:'Microsoft Edge' },
-    process.env['PROGRAMFILES(X86)'] && { executable: path.join(process.env['PROGRAMFILES(X86)'],'Microsoft/Edge/Application/msedge.exe'), engine:'chromium', name:'Microsoft Edge' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'Microsoft/Edge/Application/msedge.exe'), engine:'chromium', name:'Microsoft Edge' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'BraveSoftware/Brave-Browser/Application/brave.exe'), engine:'chromium', name:'Brave' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'BraveSoftware/Brave-Browser/Application/brave.exe'), engine:'chromium', name:'Brave' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'Vivaldi/Application/vivaldi.exe'), engine:'chromium', name:'Vivaldi' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'Vivaldi/Application/vivaldi.exe'), engine:'chromium', name:'Vivaldi' },
-    { executable:'/usr/bin/google-chrome', engine:'chromium', name:'Google Chrome' },
-    { executable:'/usr/bin/chromium', engine:'chromium', name:'Chromium' },
-    { executable:'/usr/bin/chromium-browser', engine:'chromium', name:'Chromium' },
-    { executable:'/usr/bin/microsoft-edge', engine:'chromium', name:'Microsoft Edge' },
-    { executable:'/usr/bin/brave-browser', engine:'chromium', name:'Brave' },
-    { executable:'/usr/bin/firefox', engine:'firefox', name:'Firefox' },
-    { executable:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', engine:'chromium', name:'Google Chrome' },
-    { executable:'/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', engine:'chromium', name:'Microsoft Edge' },
-    { executable:'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', engine:'chromium', name:'Brave' },
-    { executable:'/Applications/Firefox.app/Contents/MacOS/firefox', engine:'firefox', name:'Firefox' }
-  ].filter(Boolean);
-  const pathBrowsers = (process.env.PATH || '').split(path.delimiter).filter(Boolean).flatMap(directory =>
-    ['chrome.exe','msedge.exe','brave.exe','vivaldi.exe','opera.exe','firefox.exe','google-chrome','chromium','chromium-browser','brave-browser','firefox'].map(file => {
-      const lower = file.toLowerCase();
-      const engine = lower.includes('firefox') ? 'firefox' : 'chromium';
-      return { executable:path.join(directory,file), engine, name:lower.includes('edge') ? 'Microsoft Edge' : lower.includes('brave') ? 'Brave' : lower.includes('vivaldi') ? 'Vivaldi' : lower.includes('opera') ? 'Opera' : lower.includes('firefox') ? 'Firefox' : lower.includes('chromium') ? 'Chromium' : 'Chrome' };
-    })
-  );
-  candidates.push(...pathBrowsers);
-  return candidates.find(candidate => fs.existsSync(candidate.executable)) || null;
-}
 function closeSimulation(name) {
   const entry = simulations.get(name);
   if (!entry) return;
   simulations.delete(name);
   Promise.resolve(entry.context.close()).catch(() => {});
-  try { fs.rmSync(entry.profile,{recursive:true,force:true}); } catch {}
+  try { fs.rmSync(entry.profile, { recursive: true, force: true }); } catch {}
 }
-async function launchSimulation(room) {
-  const detected = findBrowser();
-  if (!detected) throw new Error('No supported browser was found. Install Chrome, Edge, Brave, Vivaldi, Chromium, or Firefox. Set PIXELPHYX_BROWSER_PATH to your browser executable if it is installed elsewhere.');
-  let playwright;
-  try { playwright = require('playwright-core'); }
-  catch (error) {
-    if (error.code !== 'MODULE_NOT_FOUND') throw error;
-    console.log('Installing headless browser support (first run)...');
-    const install = spawnSync('npm', ['install','--omit=dev','--no-audit','--no-fund'], { cwd:ROOT, encoding:'utf8', windowsHide:true, shell:process.platform === 'win32' });
-    if (install.error || install.status !== 0) throw new Error('Could not install Playwright browser support: ' + (install.error?.message || install.stderr || install.stdout || 'npm install failed.'));
-    playwright = require('playwright-core');
-  }
-  const { chromium, firefox } = playwright;
-  const browserType = detected.engine === 'firefox' ? firefox : chromium;
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(),'pixelphyx-sim-'));
-  let context;
-  try {
-    context = await browserType.launchPersistentContext(profile, {
-      headless: true,
-      executablePath: detected.executable,
-      viewport: { width: 1280, height: 720 },
-      args: detected.engine === 'chromium'
-        ? ['--disable-background-networking','--disable-default-apps','--disable-extensions','--no-first-run','--no-default-browser-check']
-        : []
-    });
-    const entry = { context, profile, browser: detected.name };
-    simulations.set(room.name, entry);
-    context.on('close', () => {
-      if (simulations.get(room.name) === entry) {
-        simulations.delete(room.name);
-        const active = rooms.get(room.name);
-        if (active) {
-          for (const p of active.players.values()) {
-            const peer = clients.get(p.id);
-            if (peer) { peer.room = null; peer.approved = false; send(peer.socket,'room-left',{reason:'The server simulation stopped.'}); }
-          }
-          rooms.delete(room.name);
-          broadcastLobbies();
-        }
-      }
-      try { fs.rmSync(profile,{recursive:true,force:true}); } catch {}
-    });
-    const page = context.pages()[0] || await context.newPage();
-    const targetUrl = 'http://127.0.0.1:' + settings.port + '/?pixelphyx-sim=' + encodeURIComponent(room.simulationToken) + '&room=' + encodeURIComponent(room.name);
-    await page.goto(targetUrl, { waitUntil:'domcontentloaded', timeout:30000 });
-    for (let i=0; i<60; i++) {
-      if (room.simulationClientId) return;
-      if (rooms.get(room.name) !== room) throw new Error('Lobby closed before its simulation connected.');
-      if (context.pages().length === 0) throw new Error(detected.name + ' closed the simulation page.');
-      await new Promise(resolve => setTimeout(resolve,500));
-    }
-    throw new Error('The hidden game page did not connect within 30 seconds. Check the game WASM files and server logs.');
-  } catch (error) {
-    if (context) await context.close().catch(() => {});
-    simulations.delete(room.name);
-    try { fs.rmSync(profile,{recursive:true,force:true}); } catch {}
-    throw new Error(detected.name + ' headless startup failed: ' + error.message);
-  }
-}
+
+
+
 function serveGame(res, pathname) {
   let decoded;
   try {
@@ -459,76 +362,6 @@ function handle(client, message) {
     default: throw new Error('Unknown server message.');
   }
 }
-let publicTunnel = null;
-let publicTunnelStarting = false;
-async function startPublicTunnel() {
-  if (publicTunnel || publicTunnelStarting) return;
-  publicTunnelStarting = true;
-  try {
-    console.log('  Starting automatic public WSS fallback...');
-    const tunnel = await localtunnel({ port: settings.port, local_host: '127.0.0.1' });
-    publicTunnel = tunnel;
-    const hostname = new URL(tunnel.url).hostname;
-    console.log('  Public WebSocket: wss://' + hostname + '/pixelphyx');
-    console.log('  This temporary secure address works from HTTPS PixelPhyx pages.');
-    tunnel.on('error', error => console.error('  Public tunnel error:', error.message || error));
-    tunnel.on('close', () => {
-      if (publicTunnel === tunnel) publicTunnel = null;
-      console.log('  Public tunnel closed; retrying in 5 seconds...');
-      setTimeout(() => startPublicTunnel().catch(error => console.error('  Public tunnel retry failed:', error.message || error)), 5000).unref();
-    });
-  } catch (error) {
-    console.error('  Automatic public WSS fallback failed:', error.message || error);
-    console.error('  Local multiplayer remains available at ws://localhost:' + settings.port + '/pixelphyx');
-  } finally {
-    publicTunnelStarting = false;
-  }
-}
-async function startTailscaleTls() {
-  const status = spawnSync('tailscale', ['status', '--json'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
-  if (status.error) throw new Error(status.error.code === 'ENOENT' ? 'Tailscale CLI is not installed.' : status.error.message);
-  if (status.status !== 0) throw new Error((status.stderr || status.stdout || 'Tailscale is not connected.').trim());
-  let hostname = '';
-  try { hostname = String(JSON.parse(status.stdout).Self?.DNSName || '').replace(/\.$/, ''); }
-  catch { throw new Error('Could not read this device hostname from Tailscale.'); }
-  if (!hostname || !hostname.includes('.')) throw new Error('Tailscale did not provide a MagicDNS hostname.');
-  const certFile = path.join(os.tmpdir(), 'pixelphyx-tailscale-' + process.pid + '.crt');
-  const keyFile = path.join(os.tmpdir(), 'pixelphyx-tailscale-' + process.pid + '.key');
-  const cert = spawnSync('tailscale', ['cert', '--cert-file=' + certFile, '--key-file=' + keyFile, '--min-validity=168h', hostname], { encoding: 'utf8', timeout: 30000, windowsHide: true });
-  if (cert.error || cert.status !== 0) throw new Error((cert.stderr || cert.stdout || cert.error?.message || 'Certificate issuance failed. Enable HTTPS certificates for your tailnet.').trim());
-  const secureServer = https.createServer({ cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }, (req, res) => {
-    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
-    res.end('PixelPhyx secure multiplayer relay is online. Connect using /pixelphyx.');
-  });
-  attachRelay(secureServer, 'Secure');
-  secureServer.on('error', error => console.error('  Secure listener error:', error.message || error));
-  await new Promise((resolve, reject) => {
-    secureServer.once('error', reject);
-    secureServer.listen(settings.tlsPort, settings.host, () => {
-      secureServer.removeListener('error', reject);
-      resolve();
-    });
-  });
-  const refreshCertificate = () => {
-    const renewed = spawnSync('tailscale', ['cert', '--cert-file=' + certFile, '--key-file=' + keyFile, '--min-validity=168h', hostname], { encoding: 'utf8', timeout: 30000, windowsHide: true });
-    if (renewed.error || renewed.status !== 0) {
-      console.error('  Tailscale certificate refresh failed:', renewed.stderr || renewed.error?.message || renewed.stdout || 'Unknown error');
-      return;
-    }
-    try {
-      secureServer.setSecureContext({ cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) });
-      console.log('  Tailscale TLS certificate refreshed.');
-    } catch (error) {
-      console.error('  Could not reload Tailscale TLS certificate:', error.message || error);
-    }
-  };
-  const refreshTimer = setInterval(refreshCertificate, 24 * 60 * 60 * 1000);
-  refreshTimer.unref();
-  globalThis.__pixelphyxTlsRefreshTimer = refreshTimer;
-  globalThis.__pixelphyxSecureServer = secureServer;
-  console.log('  Secure WebSocket: wss://' + hostname + ':' + settings.tlsPort + '/pixelphyx');
-  console.log('  Tailscale Serve is not required.');
-}
 
 const server = http.createServer((req, res) => {
   const pathname = (req.url || '/').split('?')[0];
@@ -538,7 +371,7 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/server-info') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    return res.end(JSON.stringify({ name: settings.name, port: settings.port, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount, publicAddress: settings.publicAddress }));
+    return res.end(JSON.stringify({ name: settings.name, port: settings.port, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount }));
   }
   if (fs.existsSync(path.join(WEBSITE_ROOT, 'index.html'))) return serveGame(res, pathname);
   res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
@@ -600,7 +433,6 @@ server.listen(settings.port, settings.host, () => {
   const addresses = Object.values(os.networkInterfaces()).flat().filter(item => item && item.family === 'IPv4' && !item.internal).map(item => item.address);
   console.log('  Game:       http://localhost:' + settings.port + '/');
   console.log('  WebSocket:  ws://localhost:' + settings.port + '/pixelphyx');
-  console.log('  Secure port: ' + settings.tlsPort + ' (direct WSS)');
   for (const address of addresses) console.log('  LAN URL:    ws://' + address + ':' + settings.port + '/pixelphyx');
   console.log('  Max players per lobby: ' + settings.maxPlayers);
   console.log('  Lobby limit: ' + settings.lobbyCount);
@@ -608,12 +440,6 @@ server.listen(settings.port, settings.host, () => {
   console.log('  Forward TCP port ' + settings.port + ' on your router for internet access.');
   console.log('  Keep this window open while hosting.');
   console.log('');
-
-  // Start a direct TLS listener with a Tailscale-issued certificate; no Serve proxy is used.
-  startTailscaleTls().catch(async error => {
-    console.log('  Secure Tailscale listener unavailable: ' + error.message);
-    await startPublicTunnel();
-  });
 
   // The relay is independent of the optional local website cache. Accept multiplayer
   // connections first, then download/refresh the local game files in the background.
@@ -630,9 +456,6 @@ function shutdown() {
   for (const room of rooms.values()) closeSimulation(room.name);
   for (const client of clients.values()) { send(client.socket, 'server-shutdown'); client.socket.close(); }
   server.close(() => process.exit(0));
-  if (globalThis.__pixelphyxTlsRefreshTimer) clearInterval(globalThis.__pixelphyxTlsRefreshTimer);
-  if (globalThis.__pixelphyxSecureServer) globalThis.__pixelphyxSecureServer.close();
-  if (publicTunnel) publicTunnel.close();
   setTimeout(() => process.exit(0), 2000).unref();
 }
 process.on('SIGINT', shutdown);
