@@ -120,3 +120,10 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - The Node relay keeps its local HTTP/WebSocket listener on port 3000 and additionally starts a direct HTTPS/WebSocket listener on port 3443 using a Tailscale-issued certificate from `tailscale cert`.
 - The server discovers its MagicDNS hostname from `tailscale status --json`, obtains/refreshes the certificate at startup, and prints `wss://<device>.<tailnet>.ts.net:3443/pixelphyx`. Tailscale Serve is not used. Direct `ws://` LAN connections still use port 3000.
 - Tailnet HTTPS certificates must be enabled once in the Tailscale admin console, and tailnet ACLs must permit the connection. A certificate is required because a raw Tailscale IP cannot be used as a trusted TLS hostname. The Windows firewall helper opens both configured relay ports for the selected network scope.
+
+
+## Interpolation-aware erase path
+
+- The main runtime renders moving grid particles on a separate interpolation canvas between simulation ticks. Their authoritative material and per-cell state remain at the destination grid index while the visual position is interpolated from source to destination.
+- Erasing must therefore test the brush segment against each particle's current interpolated position, not only paint empty grid cells. `eraseSegment` performs the WASM grid erase, clears matching destination cells and parallel material/velocity/color state, then rebuilds `movingParticles`, `moveByDestination`, `movingDestinations`, and pending snapshot movement entries from the surviving grid state.
+- Local pointer samples are connected into erase segments, and remote erase strokes use the same segment path. This prevents gaps between pointer events and stale interpolation overlays from restoring deleted pixels.
