@@ -201,3 +201,11 @@ No application source code was changed in this documentation bootstrap.
 - The server discovers its Tailscale MagicDNS hostname, requests/refreshes a trusted certificate with `tailscale cert` at startup and every 24 hours, and serves the same `/pixelphyx` relay over WSS. Tailscale Serve is not configured or required.
 - Updated `Server/server.ts`, its runtime `server.js`, firewall rules, config, launcher version, server documentation, and the client address parser. HTTPS/WSS inputs now default to port 3443.
 - Tailnet HTTPS certificates must still be enabled in Tailscale admin; this is a certificate issuance prerequisite, not a Serve setup. Live Windows/Tailscale two-player testing remains required.
+
+
+## 2026-12-06 — Interpolation erase follow-up
+
+- The first interpolation erase attempt did not fully address the issue: local erase input still treated every pointer sample as an isolated circle, and the interpolation indexes could remain stale after a grid erase.
+- Reworked the erase path as `eraseSegment`. It checks moving particles at their current interpolated positions along the brush segment, clears destination cell state, rebuilds interpolation indexes from surviving cells, and removes invalid pending snapshot moves.
+- Local pointer samples and remote multiplayer erase points now connect as continuous brush segments.
+- Modified `Website/js/main.ts` and `Website/js/main.js`. Pages TypeScript compilation, offline generation, and actual browser reproduction testing are pending. Do not mark the issue completed until the visual regression is checked.
