@@ -28,7 +28,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
  "$ErrorActionPreference='Stop'; $base='https://raw.githubusercontent.com/Jack105WA/PixelPhyx/main/Server';" ^
  "$updateAll=$false;" ^
  "try { $remote=Invoke-RestMethod ($base+'/version.json'); if(Test-Path 'version.json') { $local=Get-Content 'version.json' -Raw | ConvertFrom-Json; if($remote.version -ne $local.version) { $updateAll=$true; Write-Host ('Updating server to '+$remote.version) } } else { $updateAll=$true } } catch { Write-Host 'Version check unavailable; repairing missing files only.' }" ^
- "$required=@('server.js','download-website.js','package.json','README.md','version.json');" ^
+ "$required=@('server.js','download-website.js','package.json','README.md','Start Server.bat','version.json');" ^
  "foreach($f in $required) {" ^
  "  if($updateAll -or !(Test-Path -LiteralPath $f)) {" ^
  "    $tmp=$f+'.download'; Invoke-WebRequest -UseBasicParsing ($base+'/'+[uri]::EscapeDataString($f)) -OutFile $tmp; Move-Item -Force $tmp $f; Write-Host ('Installed '+$f)" ^
@@ -55,16 +55,6 @@ if not exist "node_modules\ws\package.json" (
     exit /b 1
   )
 )
-if not exist "node_modules\localtunnel\package.json" (
-  echo Installing secure public tunnel support...
-  call npm install --omit=dev --no-audit --no-fund
-  if errorlevel 1 (
-    echo Secure tunnel dependency installation failed.
-    pause
-    exit /b 1
-  )
-)
-
 if not exist "server.js" (
   echo ERROR: server.js is still missing from:
   echo %CD%
