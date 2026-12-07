@@ -120,11 +120,8 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - The local relay remains on port 3000. The server first attempts a direct TLS WebSocket listener on port 3443 using a Tailscale-issued certificate.
 - If Tailscale TLS setup fails, the server automatically starts a LocalTunnel HTTPS tunnel to the local relay and prints its `wss://` hostname. The public tunnel uses standard port 443 and changes when the server restarts.
 - The client defaults WSS addresses to port 443 unless the user explicitly enters a port. Direct Tailscale TLS addresses therefore include `:3443` in the printed URL.
+- The client automatically clears saved remote `ws://` addresses on HTTPS pages, preventing stale Tailscale IP settings from silently breaking connections.
 - Public tunnel URLs expose the relay to anyone who obtains the URL; keep it private. Host approval remains required for joining a lobby.
-- The GitHub Pages client runs on HTTPS. Remote Tailscale connections must use `wss://`; plain `ws://100.x.x.x:3000` is blocked as mixed active content by browsers.
-- The Node relay keeps its local HTTP/WebSocket listener on port 3000 and additionally starts a direct HTTPS/WebSocket listener on port 3443 using a Tailscale-issued certificate from `tailscale cert`.
-- The server discovers its MagicDNS hostname from `tailscale status --json`, obtains/refreshes the certificate at startup, and prints `wss://<device>.<tailnet>.ts.net:3443/pixelphyx`. Tailscale Serve is not used. Direct `ws://` LAN connections still use port 3000.
-- Tailnet HTTPS certificates must be enabled once in the Tailscale admin console, and tailnet ACLs must permit the connection. A certificate is required because a raw Tailscale IP cannot be used as a trusted TLS hostname. The Windows firewall helper opens both configured relay ports for the selected network scope.
 
 
 ## Interpolation-aware erase path
