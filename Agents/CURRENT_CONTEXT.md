@@ -217,3 +217,14 @@ No application source code was changed in this documentation bootstrap.
 - Updated the server dependency manifest and launcher to install LocalTunnel when missing. Server updater version is 1.4.2.
 - Changed HTTPS/WSS client URL normalization to default to port 443; direct Tailscale TLS URLs must retain the explicit port 3443 printed by the server.
 - Live public tunnel and two-client tests have not yet been run. Public tunnel URLs are temporary and should be kept private.
+
+
+## 2026-12-06 — Restore standard server networking
+
+- Removed Tailscale certificate discovery, direct TLS listener, automatic public tunnel fallback, and TLS port configuration.
+- Restored a single standard HTTP/WebSocket listener on port 3000. Players use the game page served by the host so its plain WebSocket connection stays same-origin.
+- Removed automatic firewall setup from the Windows launcher and deleted the firewall helper script.
+- Removed obsolete browser automation and tunnel dependencies from the server package.
+- Updated the server updater version to 1.4.3 so existing installations refresh.
+- Existing saved server addresses are no longer silently cleared based on page protocol.
+- Runtime and two-device network verification remain pending.
