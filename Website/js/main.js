@@ -168,27 +168,54 @@ function recordParticleMove(from,to,material,transferVelocity=true,transferColor
  }
 }
 function put(x,y,m){if(inside(x,y)){const i=idx(x,y);cells[i]=m;if(m===M.EMPTY)particleVariation[i]=0}}
-function clearInterpolatedParticles(x,y,r){
- const alpha=cellRenderAlpha,limit=r+.75;
+function eraseSegment(x0,y0,x1,y1,r){
+ const radius=Math.max(0,r),limit=radius+.75,limitSq=limit*limit;
+ const dx=x1-x0,dy=y1-y0,lengthSq=dx*dx+dy*dy,alpha=cellRenderAlpha;
+ wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,M.EMPTY,W,H);
+ // Erase particles where they are currently displayed, not only at their
+ // destination grid cell. The renderer draws these between simulation ticks.
  for(const move of movingParticles){
   const to=move.toIndex;
-  if(to<0||to>=N)continue;
+  if(to<0||to>=N||cells[to]!==move.material)continue;
   const px=move.fromX+(move.toX-move.fromX)*alpha;
   const py=move.fromY+(move.toY-move.fromY)*alpha;
-  if(cells[to]!==move.material||Math.hypot(px-x,py-y)<=limit){
-   if(cells[to]===move.material){
-    cells[to]=M.EMPTY;particleVariation[to]=0;
-    for(const key of ['wetness','heat','heatInputs','fuel','burn','age','corrosion'])materialState[key][to]=0;
-    particleVelocityX[to]=particleVelocityY[to]=0;
-   }
-   if(moveByDestination[to]>=0)moveByDestination[to]=-1;
-   movingDestinations[to]=0;
-   move.toIndex=-1;
+  const t=lengthSq?Math.max(0,Math.min(1,((px-x0)*dx+(py-y0)*dy)/lengthSq)):0;
+  const ox=px-(x0+t*dx),oy=py-(y0+t*dy);
+  if(ox*ox+oy*oy<=limitSq){
+   cells[to]=M.EMPTY;particleVariation[to]=0;
+   for(const key of ['wetness','heat','heatInputs','fuel','burn','age','corrosion'])materialState[key][to]=0;
+   particleVelocityX[to]=particleVelocityY[to]=0;
   }
  }
+ // The WASM brush also empties destination cells directly. Clear their
+ // parallel state arrays so removed pixels cannot retain stale physics data.
+ const minX=Math.max(0,Math.floor(Math.min(x0,x1)-limit)),maxX=Math.min(W-1,Math.ceil(Math.max(x0,x1)+limit));
+ const minY=Math.max(0,Math.floor(Math.min(y0,y1)-limit)),maxY=Math.min(H-1,Math.ceil(Math.max(y0,y1)+limit));
+ for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+  const t=lengthSq?Math.max(0,Math.min(1,((x-x0)*dx+(y-y0)*dy)/lengthSq)):0;
+  const ox=x-(x0+t*dx),oy=y-(y0+t*dy);
+  if(ox*ox+oy*oy>limitSq)continue;
+  const i=idx(x,y);if(cells[i]!==M.EMPTY)continue;
+  particleVariation[i]=0;particleVelocityX[i]=particleVelocityY[i]=0;
+  for(const key of ['wetness','heat','heatInputs','fuel','burn','age','corrosion'])materialState[key][i]=0;
+ }
+ // Rebuild every interpolation lookup from the surviving grid state. This
+ // prevents stale destination masks or move records from drawing erased pixels.
+ const validMoves=[];
+ moveByDestination.fill(-1);movingDestinations.fill(0);
+ for(const move of movingParticles){
+  const to=move.toIndex;
+  if(to<0||to>=N||cells[to]!==move.material)continue;
+  moveByDestination[to]=validMoves.length;
+  movingDestinations[to]=1;
+  validMoves.push(move);
+ }
+ movingParticles=validMoves;
+ for(const [to,move] of snapshotMoves)if(to<0||to>=N||cells[to]!==move.material)snapshotMoves.delete(to);
 }
-function circle(x,y,r,m){wasmEngine.paint_segment(cells,x,y,x,y,r,m,W,H);if(m===M.EMPTY)clearInterpolatedParticles(x,y,r)}
-function drawLine(x0,y0,x1,y1,m,r=0){wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,m,W,H)}
+function clearInterpolatedParticles(x,y,r){eraseSegment(x,y,x,y,r)}
+function circle(x,y,r,m){if(m===M.EMPTY){eraseSegment(x,y,x,y,r);return}wasmEngine.paint_segment(cells,x,y,x,y,r,m,W,H)}
+function drawLine(x0,y0,x1,y1,m,r=0){if(m===M.EMPTY){eraseSegment(x0,y0,x1,y1,r);return}wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,m,W,H)}
 function canvasPoint(e){const r=canvasShell.getBoundingClientRect();const p=wasmEngine.map_pointer(e.clientX,e.clientY,r.left,r.top,r.width,r.height,W,H);return{x:p[0],y:p[1]}}
 let drawing=false,lastPoint=null,ropeStart=null,ropeDrag=null,lastSeedPlantPoint=null;
 function plantSeedAt(p,seedId,brushSize=brush){
@@ -853,7 +880,7 @@ function renderPlayers(people){
   d.append(av,nm,you);el.append(d);
  }
 }
-function applyOperation(op){if(!op||remoteApplying)return;lastOperationAppliedAt=performance.now();remoteApplying=true;try{if(op.type==='clear'){cells.fill(0);particleVariation.fill(0);particleVelocityX.fill(0);particleVelocityY.fill(0);airborneParticles.length=0;resetMaterialState(N);ropes=[]}else if(op.type==='ropeDelete'&&typeof op.ropeId==='string'){ropes=ropes.filter(r=>r.id!==op.ropeId)}else if(op.type==='canvasSize'&&CANVAS_SIZES[op.size]){resizeCanvas(op.size)}else if(op.type==='settings'){if(typeof op.canvasSize==='string'&&CANVAS_SIZES[op.canvasSize])resizeCanvas(op.canvasSize);if(Number.isFinite(op.speed)){speed=op.speed;document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×'}if(Number.isFinite(op.gravity)){gravity=op.gravity;document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×'}if(Number.isFinite(op.ambient)){ambient=op.ambient;updateTemperature()}}else if(op.type==='simulation'&&typeof op.running==='boolean'){running=op.running;document.querySelector('#play').textContent=running?'Ⅱ Pause':'▶ Resume';}else if(op.type==='simulationStep'){if(multiplayer?.isHost&&!running){tick();rebuildCellInterpolation();cellRenderAlpha=0}}else if(op.type==='rope'&&op.a&&op.b){const a=op.a,b=op.b,id=String(op.ropeId||newRopeId());if(!ropes.some(r=>r.id===id))createRope(a,b,id)}else if(op.type==='ropeNode'&&typeof op.ropeId==='string'&&Number.isInteger(op.nodeIndex)&&Number.isFinite(op.x)&&Number.isFinite(op.y)){const rope=ropes.find(r=>r.id===op.ropeId),node=rope?.points[op.nodeIndex];if(node){node.ox=node.x;node.oy=node.y;node.dragMoved=true;node.x=op.x;node.y=op.y;node.px=op.x-(Number.isFinite(op.vx)&&!op.predicted?op.vx:0);node.py=op.y-(Number.isFinite(op.vy)&&!op.predicted?op.vy:0);if(typeof op.anchor==='boolean')node.anchor=op.anchor}}else if(op.type==='ropeEdit'&&Number.isInteger(op.index)&&Array.isArray(op.points)&&ropes[op.index]){const rope=ropes[op.index];if(op.points.length===rope.points.length)rope.points=op.points.map((p,i)=>({x:+p[0],y:+p[1],px:+p[0],py:+p[1],sx:+p[0],sy:+p[1],sweepAge:0,anchor:!!p[2]}))}else if(op.type==='stroke'&&Array.isArray(op.points)&&(!Number.isFinite(op.material)||op.material<=LIFE_MAX_ID)){const pts=op.points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&inside(p.x,p.y)),bs=Math.max(1,Math.min(22,op.brush||1)),r=Math.floor(bs/4),mat=op.erase?M.EMPTY:Math.max(0,Math.min(LIFE_MAX_ID,op.material|0));if(op.erase){for(const p of pts)circle(p.x,p.y,bs,M.EMPTY)}else if(LIFE_MATERIALS.some(plant=>plant.seedId===mat)){lastSeedPlantPoint=null;for(const p of pts)plantSeedAt(p,mat,bs)}else if(op.tool==='bomb'){for(const p of pts)circle(p.x,p.y,2,M.TNT)}else if(op.tool==='heat'||op.tool==='cool'){for(const p of pts)circle(p.x,p.y,bs,op.tool==='heat'?M.FIRE:M.ICE)}else if(op.tool==='line'){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,r,mat);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,r)}}else if(pts.length){circle(pts[0].x,pts[0].y,bs,mat);for(let k=1;k<pts.length;k++)drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,bs)}}}finally{remoteApplying=false}}
+function applyOperation(op){if(!op||remoteApplying)return;lastOperationAppliedAt=performance.now();remoteApplying=true;try{if(op.type==='clear'){cells.fill(0);particleVariation.fill(0);particleVelocityX.fill(0);particleVelocityY.fill(0);airborneParticles.length=0;resetMaterialState(N);ropes=[]}else if(op.type==='ropeDelete'&&typeof op.ropeId==='string'){ropes=ropes.filter(r=>r.id!==op.ropeId)}else if(op.type==='canvasSize'&&CANVAS_SIZES[op.size]){resizeCanvas(op.size)}else if(op.type==='settings'){if(typeof op.canvasSize==='string'&&CANVAS_SIZES[op.canvasSize])resizeCanvas(op.canvasSize);if(Number.isFinite(op.speed)){speed=op.speed;document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×'}if(Number.isFinite(op.gravity)){gravity=op.gravity;document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×'}if(Number.isFinite(op.ambient)){ambient=op.ambient;updateTemperature()}}else if(op.type==='simulation'&&typeof op.running==='boolean'){running=op.running;document.querySelector('#play').textContent=running?'Ⅱ Pause':'▶ Resume';}else if(op.type==='simulationStep'){if(multiplayer?.isHost&&!running){tick();rebuildCellInterpolation();cellRenderAlpha=0}}else if(op.type==='rope'&&op.a&&op.b){const a=op.a,b=op.b,id=String(op.ropeId||newRopeId());if(!ropes.some(r=>r.id===id))createRope(a,b,id)}else if(op.type==='ropeNode'&&typeof op.ropeId==='string'&&Number.isInteger(op.nodeIndex)&&Number.isFinite(op.x)&&Number.isFinite(op.y)){const rope=ropes.find(r=>r.id===op.ropeId),node=rope?.points[op.nodeIndex];if(node){node.ox=node.x;node.oy=node.y;node.dragMoved=true;node.x=op.x;node.y=op.y;node.px=op.x-(Number.isFinite(op.vx)&&!op.predicted?op.vx:0);node.py=op.y-(Number.isFinite(op.vy)&&!op.predicted?op.vy:0);if(typeof op.anchor==='boolean')node.anchor=op.anchor}}else if(op.type==='ropeEdit'&&Number.isInteger(op.index)&&Array.isArray(op.points)&&ropes[op.index]){const rope=ropes[op.index];if(op.points.length===rope.points.length)rope.points=op.points.map((p,i)=>({x:+p[0],y:+p[1],px:+p[0],py:+p[1],sx:+p[0],sy:+p[1],sweepAge:0,anchor:!!p[2]}))}else if(op.type==='stroke'&&Array.isArray(op.points)&&(!Number.isFinite(op.material)||op.material<=LIFE_MAX_ID)){const pts=op.points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&inside(p.x,p.y)),bs=Math.max(1,Math.min(22,op.brush||1)),r=Math.floor(bs/4),mat=op.erase?M.EMPTY:Math.max(0,Math.min(LIFE_MAX_ID,op.material|0));if(op.erase){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,bs,M.EMPTY);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,M.EMPTY,bs)}}else if(LIFE_MATERIALS.some(plant=>plant.seedId===mat)){lastSeedPlantPoint=null;for(const p of pts)plantSeedAt(p,mat,bs)}else if(op.tool==='bomb'){for(const p of pts)circle(p.x,p.y,2,M.TNT)}else if(op.tool==='heat'||op.tool==='cool'){for(const p of pts)circle(p.x,p.y,bs,op.tool==='heat'?M.FIRE:M.ICE)}else if(op.tool==='line'){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,r,mat);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,r)}}else if(pts.length){circle(pts[0].x,pts[0].y,bs,mat);for(let k=1;k<pts.length;k++)drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,bs)}}}finally{remoteApplying=false}}
 let localCursor=null;
 canvas.parentElement.addEventListener('pointermove',e=>{const p=canvasPoint(e);if(!inside(p.x,p.y))return;localCursor=p;if(!room||!multiplayer?.joined)return;multiplayer.updateCursor(p,playerColor,playerName)});
 const localCursorCanvas=document.querySelector('#localCursor'),localCursorCtx=localCursorCanvas.getContext('2d');
