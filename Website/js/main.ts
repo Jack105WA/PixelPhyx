@@ -886,7 +886,20 @@ else window.addEventListener('resize',fitCanvasToShell);
 canvas.addEventListener('pointerleave',()=>{localCursor=null;multiplayer?.updateCursor(null,playerColor,playerName);localCursorCtx.clearRect(0,0,localCursorCanvas.width,localCursorCanvas.height)});
 document.querySelector('#playerName').value=playerName;
 const serverAddressInput=document.querySelector('#serverAddress');
-if(serverAddressInput)serverAddressInput.value=localStorage.getItem('pixelphyx-server-address')||'';
+if(serverAddressInput){
+ let savedServerAddress=localStorage.getItem('pixelphyx-server-address')||'';
+ try{
+  const parsedSaved=new URL(savedServerAddress.includes('://')?savedServerAddress:'ws://'+savedServerAddress);
+  const loopback=['localhost','127.0.0.1','[::1]'].includes(parsedSaved.hostname);
+  if(location.protocol==='https:'&&parsedSaved.protocol==='ws:'&&!loopback){
+   localStorage.removeItem('pixelphyx-server-address');
+   savedServerAddress='';
+  }
+ }catch{
+  if(savedServerAddress){localStorage.removeItem('pixelphyx-server-address');savedServerAddress=''}
+ }
+ serverAddressInput.value=savedServerAddress;
+}
 document.querySelector('#playerColor').value=playerColor;
 document.querySelector('#playerName').addEventListener('change',e=>{playerName=e.target.value.trim().slice(0,20)||'Lab guest';e.target.value=playerName;localStorage.setItem('pixelphyx-player-name',playerName);multiplayer?.updateIdentity(playerName,playerColor);if(localCursor)multiplayer?.updateCursor(localCursor,playerColor,playerName)});
 document.querySelector('#playerColor').addEventListener('input',e=>{playerColor=e.target.value;localStorage.setItem('pixelphyx-player-color',playerColor);multiplayer?.updateIdentity(playerName,playerColor);if(localCursor)multiplayer?.updateCursor(localCursor,playerColor,playerName)});
