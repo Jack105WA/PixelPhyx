@@ -213,7 +213,6 @@ function eraseSegment(x0,y0,x1,y1,r){
  movingParticles=validMoves;
  for(const [to,move] of snapshotMoves)if(to<0||to>=N||cells[to]!==move.material)snapshotMoves.delete(to);
 }
-function clearInterpolatedParticles(x,y,r){eraseSegment(x,y,x,y,r)}
 function circle(x,y,r,m){if(m===M.EMPTY){eraseSegment(x,y,x,y,r);return}wasmEngine.paint_segment(cells,x,y,x,y,r,m,W,H)}
 function drawLine(x0,y0,x1,y1,m,r=0){if(m===M.EMPTY){eraseSegment(x0,y0,x1,y1,r);return}wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,m,W,H)}
 function canvasPoint(e){const r=canvasShell.getBoundingClientRect();const p=wasmEngine.map_pointer(e.clientX,e.clientY,r.left,r.top,r.width,r.height,W,H);return{x:p[0],y:p[1]}}
@@ -243,7 +242,7 @@ function plantSeedAt(p,seedId,brushSize=brush){
 }
 function act(p,e){if(!inside(p.x,p.y))return;const erase=activeErase||e.button===2||tool==='erase',mat=erase?M.EMPTY:selected;
  if(tool==='rope'||tool==='grab')return;
- if(erase){circle(p.x,p.y,brush,M.EMPTY);lastPoint=p;return}
+ if(erase){if(lastPoint)drawLine(lastPoint.x,lastPoint.y,p.x,p.y,M.EMPTY,brush);else circle(p.x,p.y,brush,M.EMPTY);lastPoint=p;return}
  if(tool==='bomb'){circle(p.x,p.y,2,M.TNT);return}
  if(tool==='heat'){circle(p.x,p.y,brush,M.FIRE);return}
  if(tool==='cool'){circle(p.x,p.y,brush,M.ICE);return}
