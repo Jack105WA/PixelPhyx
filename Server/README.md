@@ -21,11 +21,12 @@ The launcher repairs missing server files from GitHub before running Node. It al
 
 ## Remote players
 
-For Tailscale, the server creates its own secure WebSocket listener. It does **not** use or enable Tailscale Serve. On startup it reads this device's MagicDNS hostname, obtains/refreshes a Tailscale TLS certificate with `tailscale cert`, and listens for WSS on port 3443 by default. The console prints the exact `wss://<device>.<tailnet>.ts.net:3443/pixelphyx` address. Enter the hostname (or the printed WSS URL) in PixelPhyx. Both players must be signed into the same tailnet, and the tailnet ACL must permit the connection. HTTPS certificates must be enabled for the tailnet because browsers require a publicly trusted certificate; this is a Tailscale certificate requirement, not a Serve requirement. The certificate is refreshed at startup and checked every 24 hours, with at least seven days of remaining validity requested.
+The server automatically tries a direct secure Tailscale WebSocket listener first. If Tailscale is unavailable or cannot issue a certificate, it starts a temporary public HTTPS tunnel automatically using LocalTunnel. The console prints the exact `wss://...` address to enter in PixelPhyx. Standard tunnel URLs use port 443; direct Tailscale TLS addresses include port 3443. The public tunnel URL changes when the server restarts.
 
-The launcher creates Windows Firewall rules for both the local relay port and secure TLS port. If using a custom `tls_port`, the firewall helper reads it from `config.yml`.
+The public fallback exposes the multiplayer relay to anyone who obtains its temporary URL. Keep the URL private. Lobby join requests still require host approval. The tunnel forwards WebSocket traffic to the local relay on port 3000.
 
-For public internet access outside Tailscale, a trusted TLS reverse proxy is still required for WSS. Plain `ws://` is supported only from non-HTTPS pages or local development.
+The normal local/LAN relay remains available at `ws://localhost:3000/pixelphyx` and `ws://<LAN-IP>:3000/pixelphyx`. Browsers on HTTPS pages cannot connect to a remote plain `ws://` address; remote clients must use the secure WSS URL printed by the server.
+
 ## Configuration
 
 Edit config.yml: server.bind, server.port, server.max_players, server.lobby_count; and network.snapshot_interval_ms, network.rope_update_interval_ms, network.cursor_updates, network.cursor_update_interval_ms, network.snapshot_chunk_bytes, network.max_snapshot_bytes, network.max_payload_bytes, network.max_buffered_bytes.
