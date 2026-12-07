@@ -148,3 +148,11 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Added automatic LocalTunnel fallback when Tailscale TLS setup fails. The server prints a temporary public WSS URL using port 443.
 - Client secure WebSocket URL normalization now uses standard port 443 unless an explicit port is supplied. Direct Tailscale TLS continues to use its explicit port 3443.
 - Live tunnel availability, browser handshake, and two-client lobby/simulation tests remain unverified. Multiplayer remains NEEDS IMPROVEMENT until those tests pass.
+
+
+## 2026-12-06 — Standard server networking restored
+
+- Removed Tailscale TLS and automatic LocalTunnel fallback.
+- Removed automatic firewall setup from the launcher and deleted the firewall helper.
+- Removed Playwright and LocalTunnel production dependencies; server updater version is 1.4.3.
+- Standard HTTP/WebSocket listener remains on port 3000. Runtime and two-device verification are pending.
