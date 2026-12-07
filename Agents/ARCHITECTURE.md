@@ -114,15 +114,12 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - Website download failure is logged without taking down the relay. This keeps transport availability independent from the local static-site cache.
 
 
-## Secure remote WebSocket transport
+## Standard self-hosted WebSocket transport
 
-- GitHub Pages runs on HTTPS, so remote browser connections must use WSS. Remote plain `ws://100.x.x.x:3000` is blocked as mixed content.
-- The local relay remains on port 3000. The server first attempts a direct TLS WebSocket listener on port 3443 using a Tailscale-issued certificate.
-- If Tailscale TLS setup fails, the server automatically starts a LocalTunnel HTTPS tunnel to the local relay and prints its `wss://` hostname. The public tunnel uses standard port 443 and changes when the server restarts.
-- The client defaults WSS addresses to port 443 unless the user explicitly enters a port. Direct Tailscale TLS addresses therefore include `:3443` in the printed URL.
-- The client automatically clears saved remote `ws://` addresses on HTTPS pages, preventing stale Tailscale IP settings from silently breaking connections.
-- Public tunnel URLs expose the relay to anyone who obtains the URL; keep it private. Host approval remains required for joining a lobby.
-
+- The relay uses a normal HTTP listener and WebSocket endpoint on the configured port (3000 by default).
+- The server-hosted game page uses the same host and port for HTTP assets and `ws://` multiplayer connections.
+- Remote players should open the HTTP page served by the host. Browsers block remote plain WebSocket connections initiated from HTTPS pages, so GitHub Pages is not the remote entry point for this non-TLS setup.
+- The launcher does not configure Windows Firewall, router port forwarding, Tailscale, TLS certificates, or tunnels. Network access is configured outside the server.
 
 ## Interpolation-aware erase path
 
