@@ -148,3 +148,12 @@
 - Erasing now clears the particle's destination cell, color, velocity, and per-cell physics fields, then rebuilds movement indexes and removes stale pending snapshot moves.
 - Connected consecutive local pointer samples and remote erase stroke points, preventing gaps in erase strokes and stale overlay particles.
 - Updated `Website/js/main.ts` and `Website/js/main.js`. CI and browser verification are pending.
+
+
+## 2026-12-06 — Automatic secure multiplayer fallback
+
+- Added an automatic LocalTunnel fallback when direct Tailscale TLS setup is unavailable. The server prints a temporary WSS URL on standard port 443.
+- Updated the client to default secure WebSocket URLs to port 443 unless a port is explicitly supplied.
+- Removed stale insecure remote `ws://` addresses from saved browser settings on HTTPS pages.
+- Updated the server updater to version 1.4.2 and added automatic installation of the LocalTunnel dependency.
+- Live tunnel and two-client multiplayer tests remain pending.
