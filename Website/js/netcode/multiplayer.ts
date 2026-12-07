@@ -5,20 +5,7 @@ const [{ createServerSync }, { createServerRooms }] = await Promise.all([
 ]);
 
 function serverAddress() {
-  let saved = localStorage.getItem('pixelphyx-server-address') || '';
-  if (saved) {
-    try {
-      const parsed = new URL(saved.includes('://') ? saved : 'ws://' + saved);
-      const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-      if (location.protocol === 'https:' && parsed.protocol === 'ws:' && !loopback) {
-        localStorage.removeItem('pixelphyx-server-address');
-        saved = '';
-      }
-    } catch {
-      localStorage.removeItem('pixelphyx-server-address');
-      saved = '';
-    }
-  }
+  const saved = localStorage.getItem('pixelphyx-server-address') || '';
   if (saved) return saved.replace(/\/$/, '') + '/pixelphyx';
   const host = location.hostname;
   const local = !host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith('.local');
