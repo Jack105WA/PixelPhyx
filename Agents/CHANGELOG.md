@@ -140,3 +140,11 @@
 - Removed the requirement to configure Tailscale Serve. The default secure port is 3443; the existing local HTTP/WebSocket port remains 3000.
 - Updated the Windows firewall helper, server configuration and updater version, server README, and client URL normalization so HTTPS/WSS addresses use port 3443.
 - Live certificate, Windows firewall, and two-player tests remain pending.
+
+
+## 2026-12-06 — Interpolation erase follow-up
+
+- Replaced point-only interpolation cleanup with a segment-aware erase routine that checks the current interpolated particle position against the complete brush segment.
+- Erasing now clears the particle's destination cell, color, velocity, and per-cell physics fields, then rebuilds movement indexes and removes stale pending snapshot moves.
+- Connected consecutive local pointer samples and remote erase stroke points, preventing gaps in erase strokes and stale overlay particles.
+- Updated `Website/js/main.ts` and `Website/js/main.js`. CI and browser verification are pending.
