@@ -10,6 +10,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const WebSocket = require('ws');
 const yaml = require('js-yaml');
 const { downloadWebsite } = require('./download-website');
+const localtunnel = require('localtunnel');
 
 const ROOT = __dirname;
 const CONFIG_PATH = path.join(ROOT, 'config.yml');
@@ -458,6 +459,31 @@ function handle(client, message) {
     default: throw new Error('Unknown server message.');
   }
 }
+let publicTunnel = null;
+let publicTunnelStarting = false;
+async function startPublicTunnel() {
+  if (publicTunnel || publicTunnelStarting) return;
+  publicTunnelStarting = true;
+  try {
+    console.log('  Starting automatic public WSS fallback...');
+    const tunnel = await localtunnel({ port: settings.port, local_host: '127.0.0.1' });
+    publicTunnel = tunnel;
+    const hostname = new URL(tunnel.url).hostname;
+    console.log('  Public WebSocket: wss://' + hostname + '/pixelphyx');
+    console.log('  This temporary secure address works from HTTPS PixelPhyx pages.');
+    tunnel.on('error', error => console.error('  Public tunnel error:', error.message || error));
+    tunnel.on('close', () => {
+      if (publicTunnel === tunnel) publicTunnel = null;
+      console.log('  Public tunnel closed; retrying in 5 seconds...');
+      setTimeout(() => startPublicTunnel().catch(error => console.error('  Public tunnel retry failed:', error.message || error)), 5000).unref();
+    });
+  } catch (error) {
+    console.error('  Automatic public WSS fallback failed:', error.message || error);
+    console.error('  Local multiplayer remains available at ws://localhost:' + settings.port + '/pixelphyx');
+  } finally {
+    publicTunnelStarting = false;
+  }
+}
 async function startTailscaleTls() {
   const status = spawnSync('tailscale', ['status', '--json'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
   if (status.error) throw new Error(status.error.code === 'ENOENT' ? 'Tailscale CLI is not installed.' : status.error.message);
@@ -584,7 +610,10 @@ server.listen(settings.port, settings.host, () => {
   console.log('');
 
   // Start a direct TLS listener with a Tailscale-issued certificate; no Serve proxy is used.
-  startTailscaleTls().catch(error => console.log('  Secure Tailscale listener unavailable: ' + error.message));
+  startTailscaleTls().catch(async error => {
+    console.log('  Secure Tailscale listener unavailable: ' + error.message);
+    await startPublicTunnel();
+  });
 
   // The relay is independent of the optional local website cache. Accept multiplayer
   // connections first, then download/refresh the local game files in the background.
@@ -603,6 +632,7 @@ function shutdown() {
   server.close(() => process.exit(0));
   if (globalThis.__pixelphyxTlsRefreshTimer) clearInterval(globalThis.__pixelphyxTlsRefreshTimer);
   if (globalThis.__pixelphyxSecureServer) globalThis.__pixelphyxSecureServer.close();
+  if (publicTunnel) publicTunnel.close();
   setTimeout(() => process.exit(0), 2000).unref();
 }
 process.on('SIGINT', shutdown);
