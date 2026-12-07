@@ -157,3 +157,12 @@
 - Removed stale insecure remote `ws://` addresses from saved browser settings on HTTPS pages.
 - Updated the server updater to version 1.4.2 and added automatic installation of the LocalTunnel dependency.
 - Live tunnel and two-client multiplayer tests remain pending.
+
+
+## 2026-12-06 — Restore standard multiplayer server
+
+- Removed Tailscale-specific certificate and hostname handling, direct TLS listener, and automatic LocalTunnel fallback.
+- Returned the server to one standard HTTP/WebSocket listener on port 3000.
+- Removed Windows Firewall setup prompts and deleted the firewall helper script.
+- Removed obsolete Playwright and LocalTunnel dependencies and updated the server version to 1.4.3.
+- Preserved manually saved server addresses in the browser client.
