@@ -116,6 +116,11 @@ The Rust renderer derives a small brightness variation from each cell's index an
 
 ## Secure remote WebSocket transport
 
+- GitHub Pages runs on HTTPS, so remote browser connections must use WSS. Remote plain `ws://100.x.x.x:3000` is blocked as mixed content.
+- The local relay remains on port 3000. The server first attempts a direct TLS WebSocket listener on port 3443 using a Tailscale-issued certificate.
+- If Tailscale TLS setup fails, the server automatically starts a LocalTunnel HTTPS tunnel to the local relay and prints its `wss://` hostname. The public tunnel uses standard port 443 and changes when the server restarts.
+- The client defaults WSS addresses to port 443 unless the user explicitly enters a port. Direct Tailscale TLS addresses therefore include `:3443` in the printed URL.
+- Public tunnel URLs expose the relay to anyone who obtains the URL; keep it private. Host approval remains required for joining a lobby.
 - The GitHub Pages client runs on HTTPS. Remote Tailscale connections must use `wss://`; plain `ws://100.x.x.x:3000` is blocked as mixed active content by browsers.
 - The Node relay keeps its local HTTP/WebSocket listener on port 3000 and additionally starts a direct HTTPS/WebSocket listener on port 3443 using a Tailscale-issued certificate from `tailscale cert`.
 - The server discovers its MagicDNS hostname from `tailscale status --json`, obtains/refreshes the certificate at startup, and prints `wss://<device>.<tailnet>.ts.net:3443/pixelphyx`. Tailscale Serve is not used. Direct `ws://` LAN connections still use port 3000.
