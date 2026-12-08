@@ -7,8 +7,6 @@ server:
   max_players: 16
   # Maximum number of simultaneously listed/hosted lobbies.
   lobby_count: 20
-  # Optional public hostname or IP for reference. Leave blank for LAN.
-  public_address: ""
 
 network:
   heartbeat_ms: 15000

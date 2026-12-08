@@ -93,6 +93,7 @@ export function createServerRooms(state, sync) {
     if (room()) throw new Error('Leave your current server before creating another.');
     const code = 'PX-' + crypto.randomUUID().replaceAll('-', '').slice(0, 7).toUpperCase();
     const safeName = String(identity.name || 'Lab guest').trim().slice(0, 20) || 'Lab guest';
+    client().setPlayerProperties({ name: safeName, color: /^#[0-9a-f]{6}$/i.test(identity.color || '') ? identity.color : '#65d6ad' });
     const created = await client().createRoom(code, {
       maxPlayers: 8, isVisible: true, isOpen: true, playerTtlMs: 30000, emptyRoomTtlMs: 60000,
       customProperties: { game: 'pixelphyx', hostName: safeName, protocol: 1 },
@@ -121,6 +122,10 @@ export function createServerRooms(state, sync) {
       return;
     }
     if (room()) await leaveRoom();
+    client().setPlayerProperties({
+      name: String(identity.name || 'Lab guest').trim().slice(0, 20) || 'Lab guest',
+      color: /^#[0-9a-f]{6}$/i.test(identity.color || '') ? identity.color : '#65d6ad'
+    });
     const joined = await client().joinRoom(nextRoom);
     state.roomName = joined.name;
     state.approvedPlayers.clear();

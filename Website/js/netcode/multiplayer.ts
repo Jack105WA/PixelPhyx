@@ -5,8 +5,13 @@ const [{ createServerSync }, { createServerRooms }] = await Promise.all([
 ]);
 
 function serverAddress() {
-  const saved = localStorage.getItem('pixelphyx-server-address') || '';
-  if (saved) return saved.replace(/\/$/, '') + '/pixelphyx';
+  const saved = (localStorage.getItem('pixelphyx-server-address') || '').trim();
+  if (saved) {
+    const base = /^wss?:\/\//i.test(saved) ? saved : 'ws://' + saved.replace(/^https?:\/\//i, '');
+    return base.replace(/\/+$/, '').replace(/\/pixelphyx$/, '') + '/pixelphyx';
+  }
+  // The page was served by a PixelPhyx relay (http://host:port/): use that same origin.
+  if (location.protocol === 'http:' && location.host) return 'ws://' + location.host + '/pixelphyx';
   const host = location.hostname;
   const local = !host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith('.local');
   // A public HTTPS site (such as GitHub Pages) has no relay on port 3000. Browsers allow
@@ -54,6 +59,13 @@ function createClient() {
       const index = waiters.findIndex(item => item.type === type);
       if (index >= 0) { const item = waiters.splice(index, 1)[0]; clearTimeout(item.timer); item.resolve(value); }
     },
+    rejectWaiters(error) {
+      while (waiters.length) {
+        const item = waiters.shift();
+        clearTimeout(item.timer);
+        item.reject(error instanceof Error ? error : new Error(String(error || 'Server request failed.')));
+      }
+    },
     waitFor(type, action) {
       return new Promise((resolve, reject) => {
         const item = { type, resolve, reject, timer: setTimeout(() => {
@@ -81,7 +93,7 @@ function createClient() {
             if (!settled) { settled = true; clearTimeout(timeout); resolve(message.id); }
             client.send('identity', { name: 'Lab guest', color: '#65d6ad' }); client.send('list'); return;
           }
-          if (message.type === 'error') { client.emit('error', new Error(message.message)); return; }
+          if (message.type === 'error') { const error = new Error(message.message || 'The server rejected the request.'); client.rejectWaiters(error); client.emit('error', error); return; }
           if (message.type === 'lobbies') {
             client.cachedRoomList = (message.lobbies || []).map(item => ({
               name: String(item.room || ''),
@@ -156,11 +168,11 @@ function createClient() {
       return result.room;
     },
     async createRoom() {
-      const result = await client.waitFor('room-joined', () => client.send('create-room', { name: client.localPlayer?.name || 'Lab guest', color: client.localPlayer?.customProperties?.color || '#65d6ad' }));
+      const result = await client.waitFor('room-joined', () => client.send('create-room', { name: client.localPlayer?.customProperties?.name || client.localPlayer?.name || 'Lab guest', color: client.localPlayer?.customProperties?.color || '#65d6ad' }));
       return { name: result.room };
     },
     async joinRoom(name) {
-      await client.waitFor('room-joined', () => client.send('join-room', { room: name, name: client.localPlayer?.name || 'Lab guest', color: client.localPlayer?.customProperties?.color || '#65d6ad' }));
+      await client.waitFor('room-joined', () => client.send('join-room', { room: name, name: client.localPlayer?.customProperties?.name || client.localPlayer?.name || 'Lab guest', color: client.localPlayer?.customProperties?.color || '#65d6ad' }));
       return { name };
     },
     async leaveRoom() { await client.waitFor('room-left', () => client.send('leave-room')); },
@@ -205,7 +217,7 @@ export function createMultiplayer(callbacks = {}) {
       try { state.playerId = await state.client.connect(); }
       catch (error) { state.client.dispose(); state.client = null; state.report('', 'CONNECTION FAILED'); throw error; }
       sync.setup(); rooms.setup();
-      state.client.on('error', error => state.log('Server error: ' + (error?.message || 'Unknown error')));
+      state.client.on('error', error => { state.log('Server error: ' + (error?.message || 'Unknown error')); callbacks.onError?.(error); });
       state.client.on('roomLeft', () => { state.roomName = ''; state.approvedPlayers.clear(); state.roster(); });
       state.client.on('disconnected', () => { if (!recovery) { recovery = Promise.resolve().finally(() => { recovery = null; }); state.report('', 'SERVER DISCONNECTED'); state.log('The local server connection was lost. Reconnect from the server menu.'); } });
       state.report('online', 'LOCAL SERVER ONLINE'); state.log('Connected to PixelPhyx local server.');

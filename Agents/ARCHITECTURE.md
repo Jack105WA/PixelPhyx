@@ -57,7 +57,7 @@ The exact call sequence is owned by the runtime. Keep module boundaries stable a
 - Clients send edits/operations to the room host; the host validates/receives approved operations, applies them, assigns ordered revisions, and relays them to peers.
 - The host sends chunked world snapshots and rope state. Clients apply host state and use revisions to avoid stale snapshots overwriting newer operations.
 - Cursor updates are low-reliability presence data; gameplay edits and required snapshot chunks use reliable delivery.
-- The server manages lobby membership, join approval, message routing, and isolated headless browser sessions. The room host remains the simulation authority; host departure requires authority reassignment.
+- The server manages lobby membership, join approval, and message routing. The player who creates a room is the simulation authority and runs the simulation in their normal browser tab; the relay does not launch a hidden browser. Host departure requires authority reassignment.
 - Room/world state is in memory. It is not durable storage.
 - A browser served over HTTPS cannot connect to a plain `ws://` endpoint; configure a TLS reverse proxy and WSS.
 
@@ -99,3 +99,30 @@ Before moving or replacing a subsystem:
 ## Particle rendering variation
 
 The Rust renderer derives a small brightness variation from each cell's index and material ID. This is deterministic and allocation-free, so the same cell location does not flicker between frames and no extra multiplayer/offline state is serialized. The variation is visual only; it does not modify material data or simulation behavior. A particle can receive a different shade after moving to another cell.
+
+
+## Multiplayer error propagation
+
+- The WebSocket client rejects pending request promises when the relay sends an error, rather than leaving the UI to time out.
+- Asynchronous relay errors are also passed to the application callback so failures that occur after the initial room response (such as headless simulation startup) remain visible to the user.
+
+
+## Relay startup and website cache
+
+- The HTTP/WebSocket listener binds to the configured server address and port before the optional local website cache is downloaded or refreshed.
+- Multiplayer clients can connect while website files are downloading. The local game page returns HTTP 503 until `Server/Website` contains the required files.
+- Website download failure is logged without taking down the relay. This keeps transport availability independent from the local static-site cache.
+
+
+## Standard self-hosted WebSocket transport
+
+- The relay uses a normal HTTP listener and WebSocket endpoint on the configured port (3000 by default).
+- The server-hosted game page uses the same host and port for HTTP assets and `ws://` multiplayer connections.
+- Remote players should open the HTTP page served by the host. Browsers block remote plain WebSocket connections initiated from HTTPS pages, so GitHub Pages is not the remote entry point for this non-TLS setup.
+- The launcher does not configure Windows Firewall, router port forwarding, Tailscale, TLS certificates, or tunnels. Network access is configured outside the server.
+
+## Interpolation-aware erase path
+
+- The main runtime renders moving grid particles on a separate interpolation canvas between simulation ticks. Their authoritative material and per-cell state remain at the destination grid index while the visual position is interpolated from source to destination.
+- Erasing must therefore test the brush segment against each particle's current interpolated position, not only paint empty grid cells. `eraseSegment` performs the WASM grid erase, clears matching destination cells and parallel material/velocity/color state, then rebuilds `movingParticles`, `moveByDestination`, `movingDestinations`, and pending snapshot movement entries from the surviving grid state.
+- Local pointer samples are connected into erase segments, and remote erase strokes use the same segment path. This prevents gaps between pointer events and stale interpolation overlays from restoring deleted pixels.

@@ -85,3 +85,89 @@
 - Fixed: particle shades reshuffling on multiplayer snapshots; shades are now deterministic and preserved for unchanged cells.
 - Fixed: default multiplayer address on public HTTPS pages now targets a local relay.
 - Changed: small UI polish (touch targets, reduced motion, scrollbars, button states).
+
+
+## 2026-12-06 — Enable lobby creation before connecting
+
+- Removed the initial disabled state from the Create server button. Clicking it now uses the existing connection flow and reports a connection error if the local or configured relay is unavailable.
+- This removes the requirement to press Connect to server first; a running relay is still required.
+
+
+## 2026-12-06 — Repair Create server click handling
+
+- Moved lobby creation to a document-level capture-phase click handler so the action is not lost to modal/gallery event handlers.
+- Added an immediate activity-log entry and clearer error reporting when lobby creation starts or fails.
+
+
+## 2026-12-06 — Expose multiplayer startup errors
+
+- Replaced the no-op runtime logger with console diagnostics.
+- WebSocket server errors now reject pending request waiters and are surfaced to the user, including asynchronous headless-simulation startup failures that arrive after room creation.
+- Updated paired TypeScript and JavaScript sources.
+
+
+## 2026-12-06 — Multiplayer lobby host fallback
+
+- Removed the mandatory hidden headless-browser launch from room creation.
+- The room creator remains the authoritative simulation host in their normal browser tab, using the existing host-authoritative snapshot and operation synchronization.
+- Updated the server runtime pair and server README; bumped the server updater version to 1.3.7.
+- Live multiplayer and Windows updater verification remain pending.
+
+
+## 2026-12-06 — Remove Playwright from server install
+
+- Removed the unused Playwright dependency and headless-browser installation step. Lobby creation no longer needs a second browser process.
+- Bumped the server updater version to 1.3.8.
+
+
+## 2026-12-06 — Start relay independently from website download
+
+- Fixed a startup dependency where the relay did not listen on port 3000 until every website file had downloaded successfully from GitHub.
+- The HTTP/WebSocket server now starts first; the website cache refresh runs in the background and logs failures without stopping multiplayer transport.
+- Added explicit listener startup errors and a `Status: Listening` message. Bumped the server updater to 1.3.9.
+
+
+## 2026-12-06 — Secure Tailscale WebSocket transport
+
+- Added automatic Tailscale Serve setup on server startup when the Tailscale CLI is available, providing TLS termination for remote HTTPS-origin browser clients.
+- Updated the connect dialog to accept `https://` Tailscale Serve hostnames, convert them to `wss://`, and default secure connections to port 443. Plain WebSocket connections retain port 3000.
+- Bumped server updater to 1.4.0 and documented the secure connection requirements.
+
+
+## 2026-12-06 — Direct Tailscale TLS multiplayer
+
+- Added a separate HTTPS/WSS listener to the Node relay, using the device's MagicDNS hostname and a certificate issued/refreshed by `tailscale cert` at startup.
+- Removed the requirement to configure Tailscale Serve. The default secure port is 3443; the existing local HTTP/WebSocket port remains 3000.
+- Updated the Windows firewall helper, server configuration and updater version, server README, and client URL normalization so HTTPS/WSS addresses use port 3443.
+- Live certificate, Windows firewall, and two-player tests remain pending.
+
+
+## 2026-12-06 — Interpolation erase follow-up
+
+- Replaced point-only interpolation cleanup with a segment-aware erase routine that checks the current interpolated particle position against the complete brush segment.
+- Erasing now clears the particle's destination cell, color, velocity, and per-cell physics fields, then rebuilds movement indexes and removes stale pending snapshot moves.
+- Connected consecutive local pointer samples and remote erase stroke points, preventing gaps in erase strokes and stale overlay particles.
+- Updated `Website/js/main.ts` and `Website/js/main.js`. CI and browser verification are pending.
+
+
+## 2026-12-06 — Automatic secure multiplayer fallback
+
+- Added an automatic LocalTunnel fallback when direct Tailscale TLS setup is unavailable. The server prints a temporary WSS URL on standard port 443.
+- Updated the client to default secure WebSocket URLs to port 443 unless a port is explicitly supplied.
+- Removed stale insecure remote `ws://` addresses from saved browser settings on HTTPS pages.
+- Updated the server updater to version 1.4.2 and added automatic installation of the LocalTunnel dependency.
+- Live tunnel and two-client multiplayer tests remain pending.
+
+
+## 2026-12-06 — Restore standard multiplayer server
+
+- Removed Tailscale-specific certificate and hostname handling, direct TLS listener, and automatic LocalTunnel fallback.
+- Returned the server to one standard HTTP/WebSocket listener on port 3000.
+- Removed Windows Firewall setup prompts and deleted the firewall helper script.
+- Removed obsolete Playwright and LocalTunnel dependencies and updated the server version to 1.4.3.
+- Preserved manually saved server addresses in the browser client.
+
+## 2026-12-07
+- Gas displacement and oil layering in Rust grid physics.
+- Multiplayer address handling, identity on join, server liveness (1.4.4).
+- UI redesign to graphite tokens, swatches, line icons, keycaps.

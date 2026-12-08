@@ -16,7 +16,7 @@ Status definitions are authoritative in the root `AGENTS.md`. In particular, `CO
 | Rope and airborne physics | NEEDS IMPROVEMENT | Dedicated JS solver handles rope contacts, rope motion, and airborne particle behavior; Rust rope stepping also exists. | Rope-to-particle interactions and ownership boundaries require careful review; do not duplicate solver behavior. | `Website/js/physics-engine.ts`, `Website/wasm/src/ropes.rs`, `Website/wasm/src/rigid_bodies.rs` |
 | Input rasterization | FUNCTIONAL | Rust/WASM maps pointers and paints circular brushes/line segments. | Test all tools, pointer edges, brush radii and canvas sizes after changes. | `Website/wasm/src/input.rs`, `Website/js/main.ts` |
 | Multiplayer client/netcode | NEEDS IMPROVEMENT | WebSocket codec, rooms, transport and synchronization are split into modules; snapshots and reliable operations are implemented. | Relay stroke validation accepts built-in material IDs through 35; the default client URL now targets the self-hosted relay on port 3000. Full host/client integration, reconnect, out-of-order update and host migration QA remain unverified. | `Website/js/netcode/`, `Server/server.ts` |
-| Self-hosted server | NEEDS IMPROVEMENT | Node.js relay, lobby handling, headless authoritative simulation, launcher and YAML configuration exist. Server updater source is pinned to the existing `main` branch; version bumped to 1.3.6 to force stale 1.3.4 installations to refresh. | Requires user-hosted process/network access; in-memory rooms do not persist; HTTPS requires WSS. Windows auto-update/startup has not yet been tested after the version bump. No public matchmaking backend. | `Server/server.js`, `Server/download-website.js`, `Server/version.json`, `Server/Start Server.bat` |
+| Self-hosted server | NEEDS IMPROVEMENT | Node.js relay, lobby handling, client-hosted authoritative simulation, launcher and YAML configuration exist. Server updater source is pinned to the existing `main` branch; version bumped to 1.3.6 to force stale 1.3.4 installations to refresh. | Requires user-hosted process/network access; in-memory rooms do not persist; HTTPS requires WSS. Windows auto-update/startup has not yet been tested after the version bump. No public matchmaking backend. | `Server/server.js`, `Server/download-website.js`, `Server/version.json`, `Server/Start Server.bat` |
 | WASM build pipeline | FUNCTIONAL | GitHub Actions workflow builds Rust target and publishes `Website/pkg/`. | Confirm latest dedicated build workflow on demand; tracked generated package policy conflicts with README wording. | `.github/workflows/build-wasm.yml`, `Website/wasm/`, `Website/pkg/` |
 | Offline edition | FUNCTIONAL | Generator embeds runtime, WASM, font and assets into a standalone HTML file; CI validates generated output. | Manual offline `file://` and no-network browser test not performed in this review. | `Offline/build-offline.mjs`, `Offline/offline.html` |
 | GitHub Pages deployment | FUNCTIONAL | Workflow compiles TS, checks browser JS, assembles site and deploys Pages. A recent deployment completed successfully. | Re-run after changes; manual production smoke test not performed here. | `.github/workflows/pages.yml` |
@@ -82,3 +82,84 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Pixel rendering stays NEEDS IMPROVEMENT: shades are deterministic and survive snapshots; visual browser check pending.
 - Multiplayer client stays NEEDS IMPROVEMENT: default address fixed for public HTTPS pages; live host/client test pending.
+
+
+## 2026-12-06 — Enable lobby creation before connecting
+
+- Removed the initial disabled state from the Create server button. Clicking it now uses the existing connection flow and reports a connection error if the local or configured relay is unavailable.
+- This removes the requirement to press Connect to server first; a running relay is still required.
+
+
+### Multiplayer lobby creation
+- Status: NEEDS IMPROVEMENT
+- The Create server action now uses a document-level capture-phase click handler and logs immediately when invoked.
+- Remaining work: verify on the deployed GitHub Pages site with a running relay, including headless simulation startup.
+- Relevant files: `Website/index.html`, `Website/js/main.js`, `Website/js/netcode/multiplayer.js`, `Server/server.ts`.
+
+
+### Multiplayer error reporting
+- Status: NEEDS IMPROVEMENT
+- Server errors now reject pending room requests and asynchronous errors are displayed instead of being silently lost. Runtime logs are written to the browser console.
+- Remaining work: test lobby creation against the user's actual relay and resolve any reported headless browser startup issue.
+- Relevant files: `Website/js/main.ts`, `Website/js/main.js`, `Website/js/netcode/multiplayer.ts`, `Website/js/netcode/multiplayer.js`.
+
+
+## 2026-12-06 — Remove headless-browser lobby dependency
+
+- Lobby creation no longer launches a second hidden browser session. The player creating the room remains the authoritative host, matching the existing client synchronization design.
+- This removes browser auto-detection and Playwright startup as a prerequisite for creating a lobby. The relay still requires Node.js 20+ and a reachable WebSocket connection.
+- Updated paired `Server/server.ts` and `Server/server.js`; bumped `Server/version.json` to 1.3.7 so existing launchers refresh the server runtime.
+- Static source review only. A live lobby, two-client join, host disconnect, and Windows updater test remain necessary.
+
+
+## 2026-12-06 — Remove unused browser automation dependency
+
+- Removed Playwright from the server's production dependencies and launcher setup because room creation now uses the creator's browser as the authoritative host.
+- Bumped the server updater version to 1.3.8 so existing installations refresh the launcher-managed server files and package manifest.
+- Runtime multiplayer verification remains pending.
+
+
+## 2026-12-06 — Relay startup availability
+
+- The relay now opens its configured listener before downloading the local website cache, so a website download failure cannot block WebSocket service startup.
+- Added explicit listener error logging and a listening status message; updater version is 1.3.9.
+- Static review only. A restart and remote Tailscale connection test are still required.
+
+
+| Secure Tailscale WebSocket transport | NEEDS IMPROVEMENT | Server startup creates a direct TLS listener with `tailscale cert`; the client uses WSS port 3443 without Tailscale Serve. | Requires enabled tailnet HTTPS certificates, permitted tailnet ACLs, successful certificate issuance, and a real remote browser connection test. | `Server/server.ts`, `Server/server.js`, `Website/js/main.ts`, `Website/js/main.js` |
+
+
+## 2026-12-06 — Direct secure multiplayer listener
+
+- Multiplayer transport: NEEDS IMPROVEMENT. Added direct WSS on the Tailscale MagicDNS hostname using a certificate generated by `tailscale cert`; no Tailscale Serve proxy is required. Local WS remains available.
+- The Windows firewall helper now opens both the local relay and TLS ports. HTTPS/WSS client address parsing defaults to port 3443.
+- Static source review only. Certificate issuance, firewall behavior, GitHub Pages deployment, and live two-client lobby/simulation tests remain unverified.
+
+
+## 2026-12-06 — Interpolation erase follow-up
+
+- Reworked erasing around a shared segment-based path. It removes particles at their interpolated screen position, clears destination cell state, and rebuilds all interpolation lookup structures from surviving cells.
+- Local erase pointer samples and multiplayer erase stroke points are connected into continuous segments; this also closes gaps left by sparse pointer events.
+- Updated `Website/js/main.ts` and `Website/js/main.js`. TypeScript compilation, Pages deployment, offline regeneration, and browser reproduction testing are pending; keep rendering/core orchestration at NEEDS IMPROVEMENT until visually verified.
+
+
+## 2026-12-06 — Automatic secure tunnel fallback
+
+- Added automatic LocalTunnel fallback when Tailscale TLS setup fails. The server prints a temporary public WSS URL using port 443.
+- Client secure WebSocket URL normalization now uses standard port 443 unless an explicit port is supplied. Direct Tailscale TLS continues to use its explicit port 3443.
+- Live tunnel availability, browser handshake, and two-client lobby/simulation tests remain unverified. Multiplayer remains NEEDS IMPROVEMENT until those tests pass.
+
+
+## 2026-12-06 — Standard server networking restored
+
+- Removed Tailscale TLS and automatic LocalTunnel fallback.
+- Removed automatic firewall setup from the launcher and deleted the firewall helper.
+- Removed Playwright and LocalTunnel production dependencies; server updater version is 1.4.3.
+- Standard HTTP/WebSocket listener remains on port 3000. Runtime and two-device verification are pending.
+
+
+## 2026-12-07 — Gas/liquid displacement
+- Status: FUNCTIONAL. Rust tests and a browser before/after check passed. Reaction edge cases (fire vs water) not retested.
+
+## 2026-12-07 — Multiplayer connection
+- Status: NEEDS IMPROVEMENT. Relay protocol verified with a Node two-client test; real two-device test pending.

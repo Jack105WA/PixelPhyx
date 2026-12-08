@@ -151,3 +151,89 @@ No application source code was changed in this documentation bootstrap.
 - Added small UI CSS polish in `Website/index.html`: coarse-pointer touch targets, reduced-motion support, thin scrollbars, disabled and pressed button states.
 - Modified: `Website/js/main.ts/.js`, `Website/js/netcode/multiplayer.ts/.js`, `Website/index.html`, `Offline/offline.html` (regenerated).
 - Checks run: `node --check` on changed JS, `tsc --noEmit`, offline build. Not run: browser visual test, live two-player session, `cargo test`.
+
+
+## Current multiplayer troubleshooting
+
+- Create server click handling was moved to a document-level capture-phase listener in `Website/js/main.js` so the action cannot be swallowed by bubbling modal/gallery handlers.
+- The handler logs immediately before connecting, and reports the specific error if lobby creation fails.
+- Deployment/live relay verification is still required.
+
+
+## 2026-12-06 — Multiplayer lobby failure diagnostics
+
+- The runtime logger now writes diagnostics to the browser console instead of discarding messages.
+- Server `error` messages reject pending WebSocket request waiters and are also surfaced through the UI callback. This is important because headless simulation startup can fail after the initial room-created response.
+- Paired TypeScript and JavaScript runtime files were updated. Live lobby verification is still pending.
+
+
+## 2026-12-06 — Multiplayer lobby creation repair
+
+- The server previously created a room and then attempted to start a second hidden browser through Playwright. If that browser launch or its game page failed, the server deleted the new room shortly after the client received `room-joined`.
+- Room creation now leaves the creator as the authoritative simulation host. This matches the existing client sync design and removes the hidden browser process from the critical lobby-creation path.
+- `Server/version.json` is now 1.3.7; the Windows launcher should refresh the server runtime files on its next start. Existing local `config.yml` is preserved.
+- Still required: restart the local server, verify lobby creation, then test a second client joining, approval, strokes, snapshots, and host disconnect. Do not mark multiplayer completed until these tests pass.
+
+
+- Follow-up: removed Playwright from `Server/package.json` and the Windows launcher's dependency checks; server updater version is now 1.3.8. The server install now needs only its WebSocket/YAML relay dependencies.
+
+
+## 2026-12-06 — Relay startup availability
+
+- The relay previously waited for the full GitHub website-tree download to finish before opening TCP port 3000. Any slow or failed website download therefore made remote WebSocket clients report connection failures even though the relay itself did not need those assets.
+- Changed `Server/server.ts` and `Server/server.js` to listen first and download/refresh `Server/Website` in the background. `/health` and `/pixelphyx` are available as soon as the listener starts; only local static game-page requests return 503 until the website cache is ready.
+- Added explicit HTTP server startup errors and a `Status: Listening` console line. Bumped server updater to 1.3.9.
+- Still requires restart of the hosted server and an actual remote `/health` plus WebSocket test. Tailscale ACLs, server power state, and network reachability cannot be verified from repository inspection.
+
+
+## 2026-12-06 — Secure Tailscale WebSocket transport
+
+- Diagnosed the raw `ws://100.x.x.x:3000` connection design as incompatible with the HTTPS GitHub Pages origin: browsers block insecure WebSocket mixed content.
+- Server startup now attempts `tailscale serve --bg <configured-port>` when the Tailscale CLI is installed, then prints Serve status and instructs users to connect with the HTTPS `*.ts.net` hostname. Tailscale terminates TLS and proxies WebSocket upgrades to the local HTTP relay.
+- Server updater version is 1.4.0. The connect dialog now accepts HTTPS hostnames, converts them to WSS, and correctly defaults secure WSS connections to port 443 rather than port 3000. Direct WS connections still default to port 3000.
+- Updated Server/server.ts, Server/server.js, Website/js/main.ts, Website/js/main.js, server docs, and this context.
+- Requires server restart, Tailscale HTTPS certificates/Serve availability, and a real remote WSS test. A private tailnet hostname and ACLs cannot be verified from repository access.
+
+
+## 2026-12-06 — Direct secure multiplayer listener
+
+- Replaced the Tailscale Serve dependency with a dedicated TLS WebSocket listener inside the PixelPhyx Node server. The normal local HTTP/WS listener remains on port 3000; the secure listener defaults to port 3443.
+- The server discovers its Tailscale MagicDNS hostname, requests/refreshes a trusted certificate with `tailscale cert` at startup and every 24 hours, and serves the same `/pixelphyx` relay over WSS. Tailscale Serve is not configured or required.
+- Updated `Server/server.ts`, its runtime `server.js`, firewall rules, config, launcher version, server documentation, and the client address parser. HTTPS/WSS inputs now default to port 3443.
+- Tailnet HTTPS certificates must still be enabled in Tailscale admin; this is a certificate issuance prerequisite, not a Serve setup. Live Windows/Tailscale two-player testing remains required.
+
+
+## 2026-12-06 — Interpolation erase follow-up
+
+- The first interpolation erase attempt did not fully address the issue: local erase input still treated every pointer sample as an isolated circle, and the interpolation indexes could remain stale after a grid erase.
+- Reworked the erase path as `eraseSegment`. It checks moving particles at their current interpolated positions along the brush segment, clears destination cell state, rebuilds interpolation indexes from surviving cells, and removes invalid pending snapshot moves.
+- Local pointer samples and remote multiplayer erase points now connect as continuous brush segments.
+- Modified `Website/js/main.ts` and `Website/js/main.js`. Pages TypeScript compilation, offline generation, and actual browser reproduction testing are pending. Do not mark the issue completed until the visual regression is checked.
+
+
+## 2026-12-06 — Automatic secure tunnel fallback
+
+- Added LocalTunnel as an automatic fallback when direct Tailscale TLS certificate setup fails. The relay remains local on port 3000; the temporary public tunnel forwards WebSocket traffic and prints a WSS URL on standard port 443.
+- Updated the server dependency manifest and launcher to install LocalTunnel when missing. Server updater version is 1.4.2.
+- Changed HTTPS/WSS client URL normalization to default to port 443; direct Tailscale TLS URLs must retain the explicit port 3443 printed by the server.
+- Live public tunnel and two-client tests have not yet been run. Public tunnel URLs are temporary and should be kept private.
+
+
+## 2026-12-06 — Restore standard server networking
+
+- Removed Tailscale certificate discovery, direct TLS listener, automatic public tunnel fallback, and TLS port configuration.
+- Restored a single standard HTTP/WebSocket listener on port 3000. Players use the game page served by the host so its plain WebSocket connection stays same-origin.
+- Removed automatic firewall setup from the Windows launcher and deleted the firewall helper script.
+- Removed obsolete browser automation and tunnel dependencies from the server package.
+- Updated the server updater version to 1.4.3 so existing installations refresh.
+- Existing saved server addresses are no longer silently cleared based on page protocol.
+- Runtime and two-device network verification remain pending.
+
+
+## 2026-12-07 — UI redesign, gas displacement, multiplayer connection fixes
+
+- Rust `grid.rs`: added `can_displace`. Falling materials sink through gas (fire, steam, smoke); steam and smoke rise through water and oil; oil floats on water and acid. Three new Rust tests pass. `Website/pkg/pixelphyx_wasm_bg.wasm` rebuilt (glue unchanged).
+- Client netcode: saved addresses without a scheme work; pages served over http use their own origin; display name and color are sent on create/join. HTTPS pages warn that browsers block plain ws:// and offer to open the host page.
+- Server 1.4.4: protocol-level ping/pong drops dead connections; console prints the player URL.
+- UI (`Website/index.html`, `main.ts/js`, `server-list.ts/js`): token-based graphite stylesheet, one purple accent, pixel font for titles only, color swatches for materials, one line-icon set for tools, keycap shortcuts, connection label.
+- Verified: node integration test (create, join, approve, snapshot, strokes), before/after browser physics test. Not verified: live Windows server, mobile layout, offline `file://`.

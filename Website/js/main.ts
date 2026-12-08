@@ -64,11 +64,11 @@ let remoteSnapshotReceivedAt=0,remoteSnapshotInterval=500,lastAppliedSnapshotAt=
 let activeStrokeMeta=null,lastStrokePublishAt=0,lastPublishedStrokePoint=0;
 let ropes=[],room='',playerId='guest-'+Math.random().toString(36).slice(2,9),playerName=localStorage.getItem('pixelphyx-player-name')||'Lab guest',remoteApplying=false,lastRemoteWorldAt=0,lastCursorWrite=0,lastWorldPublish=0,remoteCursors={},remoteCursorTargets={},multiplayer=null,playerColor=localStorage.getItem('pixelphyx-player-color')||'#65d6ad';
 const idx=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&x<W&&y>=0&&y<H,at=(x,y)=>inside(x,y)?cells[idx(x,y)]:M.STONE;
-function log(message){}
-function setConnection(state){const el=document.querySelector('#connection');el.className='status '+state}
-const toolDefs=[['draw','✎','Draw'],['rope','⌁','Rope'],['grab','✋','Grab'],['leafblower','➤','Leafblower']];
+function log(message){if(typeof message==='string'&&message)console.info('[PixelPhyx]',message)}
+function setConnection(state,label){const el=document.querySelector('#connection');el.className='status '+state;const text=label?label.charAt(0)+label.slice(1).toLowerCase():(state==='online'?'Online':'Offline');const t=document.querySelector('#connectionLabel');if(t)t.textContent=text;el.title=text}
+const toolDefs=[['draw','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>','Draw'],['rope','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18c6 0 2-6 6-6s-1-6 4-6"/></svg>','Rope'],['grab','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>','Grab'],['leafblower','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>','Leafblower']];
 const toolsEl=document.querySelector('#tools');
-toolDefs.forEach(([id,icon,name])=>{const b=document.createElement('button');b.className='tool'+(id==='draw'?' active':'');const image=id==='draw'?'<img class="tool-image" src="./assets/pencil.svg" alt="Draw icon">':'<span class="ico">'+icon+'</span>';b.innerHTML=image+'<span>'+name+'</span>';b.onclick=()=>selectTool(id,b);toolsEl.append(b)});
+toolDefs.forEach(([id,icon,name])=>{const b=document.createElement('button');b.className='tool'+(id==='draw'?' active':'');const image='<span class="ico" aria-hidden="true">'+icon+'</span>';b.innerHTML=image+'<span>'+name+'</span>';b.onclick=()=>selectTool(id,b);toolsEl.append(b)});
 function selectTool(id,button){tool=id;document.querySelectorAll('.tool').forEach(b=>b.classList.remove('active'));button.classList.add('active');if(id==='grab')log('Grab tool selected — drag a rope point to pull it.');if(id==='rope')log('Rope tool selected — drag to create; right-click a rope to delete it.');if(id==='leafblower')log('Leafblower selected — drag to aim and blow particles in that direction.');}
 
 const customMaterialsEl=document.querySelector('#customMaterials');
@@ -80,7 +80,7 @@ function getCustomParticleChoices(excludeId){return [...customParticleChoices,..
 function validCustomMaterial(m){return m&&Number.isInteger(m.id)&&m.id>=40&&m.id<=255&&typeof m.name==='string'&&Array.isArray(m.rgb)&&m.rgb.length===3&&m.rgb.every(v=>Number.isFinite(v)&&v>=0&&v<=255)&&['gas','liquid','solid'].includes(m.state)&&Array.isArray(m.particles||[])&&(m.particles||[]).every(id=>Number.isInteger(id)&&id>=1&&id<=255&&id!==m.id)}
 function syncColorLut(){colorLut=new Uint8Array(256*3);customDensityById.fill(0);customMaterialById.fill(null);for(const m of materials)colorLut.set(m.rgb,m.id*3);colorLut.set([85,168,94],M.LEGACY_PLANT*3);colorLut.set([72,158,63],34*3);colorLut.set([112,190,74],35*3);for(const m of LIFE_MATERIALS){colorLut.set(m.rgb.map(v=>Math.min(255,Math.round(v*.55+90))),m.seedId*3);colorLut.set(m.rgb,m.plantId*3);colorLut.set(m.accentRgb,m.accentId*3)}for(const m of customMaterials){colorLut.set(m.rgb,m.id*3);customMaterialById[m.id]=m;customDensityById[m.id]=Math.max(.05,Number(m.density)||.05)}}
 function materialRgb(id){const offset=id*3;return offset+2<colorLut.length?[colorLut[offset],colorLut[offset+1],colorLut[offset+2]]:[27,38,52]}
-function refreshCustomMaterialButtons(){customMaterialsEl.querySelectorAll('.custom-material-button').forEach(b=>b.remove());for(const m of customMaterials){const b=document.createElement('button');b.type='button';b.className='material custom-material-button'+(m.id===selected?' active':'');const icon=document.createElement('span');icon.className='mico';icon.style.color=m.color;icon.textContent=m.icon||'■';const name=document.createElement('span');name.className='mname';name.textContent=m.name;b.append(icon,name);b.title=m.name+' · '+m.type+' · '+m.state;b.addEventListener('click',()=>{selected=m.id;document.querySelectorAll('.material').forEach(x=>x.classList.remove('active'));b.classList.add('active')});customMaterialsEl.append(b)}customMaterialCountEl.textContent=String(customMaterials.length)}
+function refreshCustomMaterialButtons(){customMaterialsEl.querySelectorAll('.custom-material-button').forEach(b=>b.remove());for(const m of customMaterials){const b=document.createElement('button');b.type='button';b.className='material custom-material-button'+(m.id===selected?' active':'');const icon=document.createElement('span');icon.className='mico swatch';icon.style.setProperty('--swatch',m.color);const name=document.createElement('span');name.className='mname';name.textContent=m.name;b.append(icon,name);b.title=m.name+' · '+m.type+' · '+m.state;b.addEventListener('click',()=>{selected=m.id;document.querySelectorAll('.material').forEach(x=>x.classList.remove('active'));b.classList.add('active')});customMaterialsEl.append(b)}customMaterialCountEl.textContent=String(customMaterials.length)}
 function saveCustomMaterials(){try{localStorage.setItem(CUSTOM_STORAGE_KEY,JSON.stringify(customMaterials))}catch(error){console.warn('Could not save custom materials',error)}}
 syncColorLut();
 function nextCustomMaterialId(){for(let id=40;id<=255;id++)if(!customMaterials.some(m=>m.id===id))return id;return -1}
@@ -130,13 +130,13 @@ function openCustomMaterialManager(){
 const manageButton=document.querySelector('#createMaterial');manageButton.querySelector('.mico').innerHTML='<img class="material-icon-image" src="./assets/Manage.svg" alt="">';manageButton.querySelector('.mname').textContent='Manage';manageButton.setAttribute('aria-label','Manage custom materials');manageButton.addEventListener('click',openCustomMaterialManager);loadCustomMaterials();
 
 const matEl=document.querySelector('#materials');
-materials.forEach(m=>{const b=document.createElement('button');b.className='material'+(m.id===selected?' active':'');const icon=m.image?'<img class="material-icon-image" src="'+m.image+'" alt="">':m.icon;b.innerHTML='<span class="mico" style="color:'+m.color+'">'+icon+'</span><span class="mname">'+m.name+'</span>';b.title=m.name+' · '+m.type;b.onclick=()=>{selected=m.id;document.querySelectorAll('.material').forEach(x=>x.classList.remove('active'));b.classList.add('active')};matEl.append(b)});
-document.querySelector('#materialCount').textContent=materials.length+' TYPES';
+materials.forEach(m=>{const b=document.createElement('button');b.className='material'+(m.id===selected?' active':'');b.innerHTML=(m.image?'<span class="mico"><img class="material-icon-image" src="'+m.image+'" alt=""></span>':'<span class="mico swatch" style="--swatch:'+m.color+'"></span>')+'<span class="mname">'+m.name+'</span>';b.title=m.name+' · '+m.type;b.onclick=()=>{selected=m.id;document.querySelectorAll('.material').forEach(x=>x.classList.remove('active'));b.classList.add('active')};matEl.append(b)});
+document.querySelector('#materialCount').textContent=materials.length+' types';
 const lifeSeedsEl=document.querySelector('#lifeSeeds');
 for(const plant of LIFE_MATERIALS){
  const button=document.createElement('button');button.type='button';button.className='material life-seed';
- const icon=document.createElement('span');icon.className='mico';icon.style.color=plant.color;icon.textContent=plant.icon;
- const name=document.createElement('span');name.className='mname';name.textContent=plant.name+' Seed';
+ const icon=document.createElement('span');icon.className='mico swatch';icon.style.setProperty('--swatch',plant.color);
+ const name=document.createElement('span');name.className='mname';name.textContent=plant.name;
  button.append(icon,name);button.title='Plant '+plant.name.toLowerCase()+' seeds on soil. Click to place one or drag to space them naturally.';
  button.addEventListener('click',()=>{selected=plant.seedId;document.querySelectorAll('.material').forEach(item=>item.classList.remove('active'));button.classList.add('active')});
  lifeSeedsEl.append(button);
@@ -168,27 +168,53 @@ function recordParticleMove(from,to,material,transferVelocity=true,transferColor
  }
 }
 function put(x,y,m){if(inside(x,y)){const i=idx(x,y);cells[i]=m;if(m===M.EMPTY)particleVariation[i]=0}}
-function clearInterpolatedParticles(x,y,r){
- const alpha=cellRenderAlpha,limit=r+.75;
+function eraseSegment(x0,y0,x1,y1,r){
+ const radius=Math.max(0,r),limit=radius+.75,limitSq=limit*limit;
+ const dx=x1-x0,dy=y1-y0,lengthSq=dx*dx+dy*dy,alpha=cellRenderAlpha;
+ wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,M.EMPTY,W,H);
+ // Erase particles where they are currently displayed, not only at their
+ // destination grid cell. The renderer draws these between simulation ticks.
  for(const move of movingParticles){
   const to=move.toIndex;
-  if(to<0||to>=N)continue;
+  if(to<0||to>=N||cells[to]!==move.material)continue;
   const px=move.fromX+(move.toX-move.fromX)*alpha;
   const py=move.fromY+(move.toY-move.fromY)*alpha;
-  if(cells[to]!==move.material||Math.hypot(px-x,py-y)<=limit){
-   if(cells[to]===move.material){
-    cells[to]=M.EMPTY;particleVariation[to]=0;
-    for(const key of ['wetness','heat','heatInputs','fuel','burn','age','corrosion'])materialState[key][to]=0;
-    particleVelocityX[to]=particleVelocityY[to]=0;
-   }
-   if(moveByDestination[to]>=0)moveByDestination[to]=-1;
-   movingDestinations[to]=0;
-   move.toIndex=-1;
+  const t=lengthSq?Math.max(0,Math.min(1,((px-x0)*dx+(py-y0)*dy)/lengthSq)):0;
+  const ox=px-(x0+t*dx),oy=py-(y0+t*dy);
+  if(ox*ox+oy*oy<=limitSq){
+   cells[to]=M.EMPTY;particleVariation[to]=0;
+   for(const key of ['wetness','heat','heatInputs','fuel','burn','age','corrosion'])materialState[key][to]=0;
+   particleVelocityX[to]=particleVelocityY[to]=0;
   }
  }
+ // The WASM brush also empties destination cells directly. Clear their
+ // parallel state arrays so removed pixels cannot retain stale physics data.
+ const minX=Math.max(0,Math.floor(Math.min(x0,x1)-limit)),maxX=Math.min(W-1,Math.ceil(Math.max(x0,x1)+limit));
+ const minY=Math.max(0,Math.floor(Math.min(y0,y1)-limit)),maxY=Math.min(H-1,Math.ceil(Math.max(y0,y1)+limit));
+ for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+  const t=lengthSq?Math.max(0,Math.min(1,((x-x0)*dx+(y-y0)*dy)/lengthSq)):0;
+  const ox=x-(x0+t*dx),oy=y-(y0+t*dy);
+  if(ox*ox+oy*oy>limitSq)continue;
+  const i=idx(x,y);if(cells[i]!==M.EMPTY)continue;
+  particleVariation[i]=0;particleVelocityX[i]=particleVelocityY[i]=0;
+  for(const key of ['wetness','heat','heatInputs','fuel','burn','age','corrosion'])materialState[key][i]=0;
+ }
+ // Rebuild every interpolation lookup from the surviving grid state. This
+ // prevents stale destination masks or move records from drawing erased pixels.
+ const validMoves=[];
+ moveByDestination.fill(-1);movingDestinations.fill(0);
+ for(const move of movingParticles){
+  const to=move.toIndex;
+  if(to<0||to>=N||cells[to]!==move.material)continue;
+  moveByDestination[to]=validMoves.length;
+  movingDestinations[to]=1;
+  validMoves.push(move);
+ }
+ movingParticles=validMoves;
+ for(const [to,move] of snapshotMoves)if(to<0||to>=N||cells[to]!==move.material)snapshotMoves.delete(to);
 }
-function circle(x,y,r,m){wasmEngine.paint_segment(cells,x,y,x,y,r,m,W,H);if(m===M.EMPTY)clearInterpolatedParticles(x,y,r)}
-function drawLine(x0,y0,x1,y1,m,r=0){wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,m,W,H)}
+function circle(x,y,r,m){if(m===M.EMPTY){eraseSegment(x,y,x,y,r);return}wasmEngine.paint_segment(cells,x,y,x,y,r,m,W,H)}
+function drawLine(x0,y0,x1,y1,m,r=0){if(m===M.EMPTY){eraseSegment(x0,y0,x1,y1,r);return}wasmEngine.paint_segment(cells,x0,y0,x1,y1,r,m,W,H)}
 function canvasPoint(e){const r=canvasShell.getBoundingClientRect();const p=wasmEngine.map_pointer(e.clientX,e.clientY,r.left,r.top,r.width,r.height,W,H);return{x:p[0],y:p[1]}}
 let drawing=false,lastPoint=null,ropeStart=null,ropeDrag=null,lastSeedPlantPoint=null;
 function plantSeedAt(p,seedId,brushSize=brush){
@@ -216,7 +242,7 @@ function plantSeedAt(p,seedId,brushSize=brush){
 }
 function act(p,e){if(!inside(p.x,p.y))return;const erase=activeErase||e.button===2||tool==='erase',mat=erase?M.EMPTY:selected;
  if(tool==='rope'||tool==='grab')return;
- if(erase){circle(p.x,p.y,brush,M.EMPTY);lastPoint=p;return}
+ if(erase){if(lastPoint)drawLine(lastPoint.x,lastPoint.y,p.x,p.y,M.EMPTY,brush);else circle(p.x,p.y,brush,M.EMPTY);lastPoint=p;return}
  if(tool==='bomb'){circle(p.x,p.y,2,M.TNT);return}
  if(tool==='heat'){circle(p.x,p.y,brush,M.FIRE);return}
  if(tool==='cool'){circle(p.x,p.y,brush,M.ICE);return}
@@ -588,7 +614,7 @@ function updateTemperature(){const slider=document.querySelector('#temperatureCo
 function updateCurrentAirTemperature(){let total=0;for(let i=0;i<materialState.airHeat.length;i++)total+=materialState.airHeat[i];const average=materialState.airHeat.length?total/materialState.airHeat.length:0;const value=document.querySelector('#currentAirTemp');if(value)value.textContent=formatTemperature(ambient+average)}
 document.querySelector('#canvasSize').title='Current resolution: '+W+' × '+H;
 document.querySelector('#canvasSize').addEventListener('change',e=>{const size=e.target.value;if(resizeCanvas(size))publishOperation({type:'settings',canvasSize:size,gravity,ambient,speed});else e.target.title='Current resolution: '+W+' × '+H});
-document.querySelector('#play').onclick=()=>{running=!running;document.querySelector('#play').textContent=running?'Ⅱ Pause':'▶ Resume';publishOperation({type:'simulation',running})};
+document.querySelector('#play').onclick=()=>{running=!running;document.querySelector('#play').textContent=running?'Pause':'Resume';publishOperation({type:'simulation',running})};
 document.querySelector('#step').onclick=()=>{if(!running){if(multiplayer?.joined&&!multiplayer.isHost)publishOperation({type:'simulationStep'});else{tick();rebuildCellInterpolation();cellRenderAlpha=0;render();publishOperation({type:'simulationStep'})}}};
 document.querySelector('#clear').onclick=()=>{cells.fill(0);particleVariation.fill(0);particleVelocityX.fill(0);particleVelocityY.fill(0);movingParticles.length=0;airborneParticles.length=0;snapshotMoves.clear();movingDestinations.fill(0);moveByDestination.fill(-1);visualParticles.length=0;resetMaterialState(N);ropes=[];publishOperation({type:'clear'});render();log('World cleared')};
 document.querySelector('#save').onclick=()=>{const a=document.createElement('a');a.download='pixelphyx-experiment.png';a.href=canvas.toDataURL();a.click()};
@@ -635,7 +661,7 @@ async function connectLocalServer(){
     multiplayerLoading=(async()=>{
      const {createMultiplayer}=await import('./netcode/multiplayer.js?v='+encodeURIComponent(cacheVersion));
      multiplayer=createMultiplayer({
-      onStatus:setConnection,onLog:log,onOperation:applyOperation,onWorld:applyWorld,onRopes:applyRopeState,
+      onStatus:setConnection,onLog:log,onError:error=>alert('Multiplayer server error: '+(error?.message||String(error))),onOperation:applyOperation,onWorld:applyWorld,onRopes:applyRopeState,
       getWorld:()=>serialize(),
       getRopes:()=>({by:playerId,updatedAt:Date.now(),ropes:ropes.map(r=>({id:r.id,points:r.points.map(p=>[p.x,p.y,!!p.anchor])}))}),
       onPlayers:renderPlayers,
@@ -681,7 +707,7 @@ const leaveRoomButton=document.querySelector('#leaveRoom');if(leaveRoomButton)le
   await multiplayer?.leaveRoom();
   room='';
   pendingJoinRequests.clear();renderJoinRequests();updateCurrentRoomUI();
-  document.querySelector('#roomLabel').textContent='ROOM · LOCAL';
+  document.querySelector('#roomLabel').textContent='Local session';
   document.querySelector('#playerCount').textContent='0 online';
   log('Left the server. Your local experiment is still open.');
  }catch(error){log('Could not leave server: '+error.message)}
@@ -695,7 +721,7 @@ document.querySelector('#createLobby').onclick=async()=>{
   
   room=await multiplayer.createLobby({name:playerName,color:playerColor});
   renderJoinRequests();
-  document.querySelector('#roomLabel').textContent='ROOM · '+room;
+  document.querySelector('#roomLabel').textContent='Room '+room;
   document.querySelector('#roomCode').value=room;
   updateCurrentRoomUI();
   closeOnlineModal(document.querySelector('#roomModal'));
@@ -708,14 +734,14 @@ let stopLobbyGallery=null;
 async function openLobbyGallery(){
  updateCurrentRoomUI();
  openModal('roomModal');
- document.querySelector('#lobbyGallery').innerHTML='<div class="lobby-empty">Enter a server IP or address, then connect.</div>';
+ document.querySelector('#lobbyGallery').innerHTML='<div class="lobby-empty">Enter a server address, then connect.</div>';
  document.querySelector('#lobbyCapacity').textContent='Not connected';
 }
 async function connectToEnteredServer(){
  const input=document.querySelector('#serverAddress');
  const button=document.querySelector('#connectServer');
  const raw=input.value.trim();
- if(!raw){alert('Enter the server IP address first.');input.focus();return}
+ if(!raw){alert('Enter the server address first.');input.focus();return}
  let address=raw;
  if(/^https:\/\//i.test(address))address='wss://'+address.slice(8);
  else if(/^http:\/\//i.test(address))address='ws://'+address.slice(7);
@@ -723,12 +749,19 @@ async function connectToEnteredServer(){
  try{
   const parsed=new URL(address);
   if(!['ws:','wss:'].includes(parsed.protocol))throw new Error();
-  if(!parsed.port)parsed.port='3000';
+  if(location.protocol==='https:'&&parsed.protocol==='ws:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname)){
+   const target='http://'+parsed.host+'/';
+   if(confirm('This page is secure (HTTPS), so the browser blocks connections to a plain ws:// server.\n\nOpen the game from the server instead?\n'+target))location.href=target;
+   return;
+  }
+
+  // Secure WebSocket addresses use standard HTTPS port 443 unless a port is explicitly included.
+  if(!parsed.port)parsed.port=parsed.protocol==='wss:'?'443':'3000';
   parsed.pathname='';
   parsed.search='';
   parsed.hash='';
   address=parsed.origin;
- }catch{alert('Enter a valid IP or address, for example 192.168.1.25:3000');input.focus();return}
+ }catch{alert('Enter a server address, for example 192.168.1.25:3000');input.focus();return}
  const previous=localStorage.getItem('pixelphyx-server-address')||'';
  if(previous!==address&&multiplayer){await multiplayer.disconnect();multiplayer=null;multiplayerLoading=null}
  localStorage.setItem('pixelphyx-server-address',address);
@@ -747,7 +780,7 @@ async function connectToEnteredServer(){
 document.querySelector('#connectServer').onclick=connectToEnteredServer;
 function renderLobbyGallery(lobbies){
  const gallery=document.querySelector('#lobbyGallery');
- document.querySelector('#lobbyCapacity').textContent=lobbies.length+' lobbies listed';
+ document.querySelector('#lobbyCapacity').textContent=lobbies.length===1?'1 lobby':lobbies.length+' lobbies';
  gallery.replaceChildren();
  if(!lobbies.length){const empty=document.createElement('div');empty.className='lobby-empty';empty.textContent='No active servers yet. Create one to become the host.';gallery.append(empty);return}
  for(const lobby of lobbies){
@@ -807,7 +840,7 @@ function applyRopeState(data){
  }
  ropes=next;
 }
-function applyWorld(data){if(!data||data.by===playerId)return true;const snapshotAt=Number.isFinite(data.updatedAt)?data.updatedAt:0;if(snapshotAt&&snapshotAt<=lastAppliedSnapshotAt)return false;if(typeof data.canvasSize==='string'&&CANVAS_SIZES[data.canvasSize])resizeCanvas(data.canvasSize);else if(Number.isInteger(data.width)&&Number.isInteger(data.height)){const matching=Object.entries(CANVAS_SIZES).find(([,d])=>d.width===data.width&&d.height===data.height);if(matching)resizeCanvas(matching[0])}let incoming;try{incoming=decodeCells(data.cells,!!data.packed,!!data.rle)}catch(e){return false}if(incoming.length!==N)return false;for(let i=0;i<incoming.length;i++)if(incoming[i]>LIFE_MAX_ID)incoming[i]=M.EMPTY;if(snapshotAt)lastAppliedSnapshotAt=snapshotAt;if(Number.isInteger(data.simulationTick))simulationTick=data.simulationTick;lastRemoteWorldAt++;remoteSnapshotReceivedAt=performance.now();remoteSnapshotInterval=N>100000?1000:N>30000?750:500;remoteApplying=true;const isPredicting=multiplayer?.joined&&!multiplayer.isHost,predictionEnabled=multiplayer?.networkSettings?.predictionEnabled===true;for(let i=0;i<N;i++){if(predictionEnabled&&isPredicting&&movingDestinations[i]&&cells[i]!==M.EMPTY){incoming[i]=cells[i];continue}if(incoming[i]!==cells[i])particleVariation[i]=0;if(incoming[i]===M.EMPTY){particleVelocityX[i]=0;particleVelocityY[i]=0}}cells.set(incoming);airborneParticles=Array.isArray(data.airborne)?data.airborne.slice(0,5000).filter(p=>Array.isArray(p)&&p.length>=5&&p.slice(0,5).every(Number.isFinite)&&p[4]>0&&p[4]<=LIFE_MAX_ID&&p[0]>=0&&p[0]<W&&p[1]>=0&&p[1]<H).map(p=>({x:p[0],y:p[1],vx:p[2],vy:p[3],material:p[4],wetness:p[5]||0,heat:p[6]||0,fuel:p[7]||0,burn:p[8]||0,age:p[9]||0,corrosion:p[10]||0,sleep:0})):[];movingParticles=Array.isArray(data.moves)?data.moves.slice(0,W*H).filter(p=>Array.isArray(p)&&p.length>=5&&p.every(Number.isFinite)&&inside(p[0],p[1])&&inside(p[2],p[3])&&p[4]>0&&p[4]<=LIFE_MAX_ID).map(p=>({fromX:p[0],fromY:p[1],toX:p[2],toY:p[3],toIndex:idx(p[2],p[3]),material:p[4]})):[];moveByDestination.fill(-1);rebuildCellInterpolation();if(data.materialState){decodeMaterialField(data.materialState.wetness,materialState.wetness,255);decodeMaterialField(data.materialState.heat,materialState.heat,1/5);decodeMaterialField(data.materialState.fuel,materialState.fuel,255);decodeMaterialField(data.materialState.burn,materialState.burn,1);decodeMaterialField(data.materialState.corrosion,materialState.corrosion,1);decodeMaterialField(data.materialState.airHeat,materialState.airHeat,1/4)}if(Number.isFinite(data.gravity))gravity=data.gravity;if(Number.isFinite(data.ambient))ambient=data.ambient;if(Number.isFinite(data.speed))speed=data.speed;if(typeof data.running==='boolean'){running=data.running;document.querySelector('#play').textContent=running?'Ⅱ Pause':'▶ Resume';}document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×';document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×';document.querySelector('#canvasSize').value=canvasSize;document.querySelector('#canvasSize').title='Current resolution: '+W+' × '+H;updateTemperature();remoteApplying=false;return true}
+function applyWorld(data){if(!data||data.by===playerId)return true;const snapshotAt=Number.isFinite(data.updatedAt)?data.updatedAt:0;if(snapshotAt&&snapshotAt<=lastAppliedSnapshotAt)return false;if(typeof data.canvasSize==='string'&&CANVAS_SIZES[data.canvasSize])resizeCanvas(data.canvasSize);else if(Number.isInteger(data.width)&&Number.isInteger(data.height)){const matching=Object.entries(CANVAS_SIZES).find(([,d])=>d.width===data.width&&d.height===data.height);if(matching)resizeCanvas(matching[0])}let incoming;try{incoming=decodeCells(data.cells,!!data.packed,!!data.rle)}catch(e){return false}if(incoming.length!==N)return false;for(let i=0;i<incoming.length;i++)if(incoming[i]>LIFE_MAX_ID)incoming[i]=M.EMPTY;if(snapshotAt)lastAppliedSnapshotAt=snapshotAt;if(Number.isInteger(data.simulationTick))simulationTick=data.simulationTick;lastRemoteWorldAt++;remoteSnapshotReceivedAt=performance.now();remoteSnapshotInterval=N>100000?1000:N>30000?750:500;remoteApplying=true;const isPredicting=multiplayer?.joined&&!multiplayer.isHost,predictionEnabled=multiplayer?.networkSettings?.predictionEnabled===true;for(let i=0;i<N;i++){if(predictionEnabled&&isPredicting&&movingDestinations[i]&&cells[i]!==M.EMPTY){incoming[i]=cells[i];continue}if(incoming[i]!==cells[i])particleVariation[i]=0;if(incoming[i]===M.EMPTY){particleVelocityX[i]=0;particleVelocityY[i]=0}}cells.set(incoming);airborneParticles=Array.isArray(data.airborne)?data.airborne.slice(0,5000).filter(p=>Array.isArray(p)&&p.length>=5&&p.slice(0,5).every(Number.isFinite)&&p[4]>0&&p[4]<=LIFE_MAX_ID&&p[0]>=0&&p[0]<W&&p[1]>=0&&p[1]<H).map(p=>({x:p[0],y:p[1],vx:p[2],vy:p[3],material:p[4],wetness:p[5]||0,heat:p[6]||0,fuel:p[7]||0,burn:p[8]||0,age:p[9]||0,corrosion:p[10]||0,sleep:0})):[];movingParticles=Array.isArray(data.moves)?data.moves.slice(0,W*H).filter(p=>Array.isArray(p)&&p.length>=5&&p.every(Number.isFinite)&&inside(p[0],p[1])&&inside(p[2],p[3])&&p[4]>0&&p[4]<=LIFE_MAX_ID).map(p=>({fromX:p[0],fromY:p[1],toX:p[2],toY:p[3],toIndex:idx(p[2],p[3]),material:p[4]})):[];moveByDestination.fill(-1);rebuildCellInterpolation();if(data.materialState){decodeMaterialField(data.materialState.wetness,materialState.wetness,255);decodeMaterialField(data.materialState.heat,materialState.heat,1/5);decodeMaterialField(data.materialState.fuel,materialState.fuel,255);decodeMaterialField(data.materialState.burn,materialState.burn,1);decodeMaterialField(data.materialState.corrosion,materialState.corrosion,1);decodeMaterialField(data.materialState.airHeat,materialState.airHeat,1/4)}if(Number.isFinite(data.gravity))gravity=data.gravity;if(Number.isFinite(data.ambient))ambient=data.ambient;if(Number.isFinite(data.speed))speed=data.speed;if(typeof data.running==='boolean'){running=data.running;document.querySelector('#play').textContent=running?'Pause':'Resume';}document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×';document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×';document.querySelector('#canvasSize').value=canvasSize;document.querySelector('#canvasSize').title='Current resolution: '+W+' × '+H;updateTemperature();remoteApplying=false;return true}
 async function joinRoom(code,approved=false){
  const clean=String(code||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24);
  if(!clean){alert('Enter a room code');return}
@@ -817,7 +850,7 @@ async function joinRoom(code,approved=false){
   lastRemoteWorldAt=0;lastAppliedSnapshotAt=0;lastWorldPublish=0;
   await multiplayer.joinRoom(clean,{name:playerName,color:playerColor},approved,false);room=clean;
   renderJoinRequests();
-  document.querySelector('#roomLabel').textContent='ROOM · '+room;
+  document.querySelector('#roomLabel').textContent='Room '+room;
   document.querySelector('#roomCode').value=room;
   updateCurrentRoomUI();
   log('Joined room '+room+' — local server world synchronization active');
@@ -836,7 +869,7 @@ function renderPlayers(people){
   d.append(av,nm,you);el.append(d);
  }
 }
-function applyOperation(op){if(!op||remoteApplying)return;lastOperationAppliedAt=performance.now();remoteApplying=true;try{if(op.type==='clear'){cells.fill(0);particleVariation.fill(0);particleVelocityX.fill(0);particleVelocityY.fill(0);airborneParticles.length=0;resetMaterialState(N);ropes=[]}else if(op.type==='ropeDelete'&&typeof op.ropeId==='string'){ropes=ropes.filter(r=>r.id!==op.ropeId)}else if(op.type==='canvasSize'&&CANVAS_SIZES[op.size]){resizeCanvas(op.size)}else if(op.type==='settings'){if(typeof op.canvasSize==='string'&&CANVAS_SIZES[op.canvasSize])resizeCanvas(op.canvasSize);if(Number.isFinite(op.speed)){speed=op.speed;document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×'}if(Number.isFinite(op.gravity)){gravity=op.gravity;document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×'}if(Number.isFinite(op.ambient)){ambient=op.ambient;updateTemperature()}}else if(op.type==='simulation'&&typeof op.running==='boolean'){running=op.running;document.querySelector('#play').textContent=running?'Ⅱ Pause':'▶ Resume';}else if(op.type==='simulationStep'){if(multiplayer?.isHost&&!running){tick();rebuildCellInterpolation();cellRenderAlpha=0}}else if(op.type==='rope'&&op.a&&op.b){const a=op.a,b=op.b,id=String(op.ropeId||newRopeId());if(!ropes.some(r=>r.id===id))createRope(a,b,id)}else if(op.type==='ropeNode'&&typeof op.ropeId==='string'&&Number.isInteger(op.nodeIndex)&&Number.isFinite(op.x)&&Number.isFinite(op.y)){const rope=ropes.find(r=>r.id===op.ropeId),node=rope?.points[op.nodeIndex];if(node){node.ox=node.x;node.oy=node.y;node.dragMoved=true;node.x=op.x;node.y=op.y;node.px=op.x-(Number.isFinite(op.vx)&&!op.predicted?op.vx:0);node.py=op.y-(Number.isFinite(op.vy)&&!op.predicted?op.vy:0);if(typeof op.anchor==='boolean')node.anchor=op.anchor}}else if(op.type==='ropeEdit'&&Number.isInteger(op.index)&&Array.isArray(op.points)&&ropes[op.index]){const rope=ropes[op.index];if(op.points.length===rope.points.length)rope.points=op.points.map((p,i)=>({x:+p[0],y:+p[1],px:+p[0],py:+p[1],sx:+p[0],sy:+p[1],sweepAge:0,anchor:!!p[2]}))}else if(op.type==='stroke'&&Array.isArray(op.points)&&(!Number.isFinite(op.material)||op.material<=LIFE_MAX_ID)){const pts=op.points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&inside(p.x,p.y)),bs=Math.max(1,Math.min(22,op.brush||1)),r=Math.floor(bs/4),mat=op.erase?M.EMPTY:Math.max(0,Math.min(LIFE_MAX_ID,op.material|0));if(op.erase){for(const p of pts)circle(p.x,p.y,bs,M.EMPTY)}else if(LIFE_MATERIALS.some(plant=>plant.seedId===mat)){lastSeedPlantPoint=null;for(const p of pts)plantSeedAt(p,mat,bs)}else if(op.tool==='bomb'){for(const p of pts)circle(p.x,p.y,2,M.TNT)}else if(op.tool==='heat'||op.tool==='cool'){for(const p of pts)circle(p.x,p.y,bs,op.tool==='heat'?M.FIRE:M.ICE)}else if(op.tool==='line'){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,r,mat);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,r)}}else if(pts.length){circle(pts[0].x,pts[0].y,bs,mat);for(let k=1;k<pts.length;k++)drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,bs)}}}finally{remoteApplying=false}}
+function applyOperation(op){if(!op||remoteApplying)return;lastOperationAppliedAt=performance.now();remoteApplying=true;try{if(op.type==='clear'){cells.fill(0);particleVariation.fill(0);particleVelocityX.fill(0);particleVelocityY.fill(0);airborneParticles.length=0;resetMaterialState(N);ropes=[]}else if(op.type==='ropeDelete'&&typeof op.ropeId==='string'){ropes=ropes.filter(r=>r.id!==op.ropeId)}else if(op.type==='canvasSize'&&CANVAS_SIZES[op.size]){resizeCanvas(op.size)}else if(op.type==='settings'){if(typeof op.canvasSize==='string'&&CANVAS_SIZES[op.canvasSize])resizeCanvas(op.canvasSize);if(Number.isFinite(op.speed)){speed=op.speed;document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×'}if(Number.isFinite(op.gravity)){gravity=op.gravity;document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×'}if(Number.isFinite(op.ambient)){ambient=op.ambient;updateTemperature()}}else if(op.type==='simulation'&&typeof op.running==='boolean'){running=op.running;document.querySelector('#play').textContent=running?'Pause':'Resume';}else if(op.type==='simulationStep'){if(multiplayer?.isHost&&!running){tick();rebuildCellInterpolation();cellRenderAlpha=0}}else if(op.type==='rope'&&op.a&&op.b){const a=op.a,b=op.b,id=String(op.ropeId||newRopeId());if(!ropes.some(r=>r.id===id))createRope(a,b,id)}else if(op.type==='ropeNode'&&typeof op.ropeId==='string'&&Number.isInteger(op.nodeIndex)&&Number.isFinite(op.x)&&Number.isFinite(op.y)){const rope=ropes.find(r=>r.id===op.ropeId),node=rope?.points[op.nodeIndex];if(node){node.ox=node.x;node.oy=node.y;node.dragMoved=true;node.x=op.x;node.y=op.y;node.px=op.x-(Number.isFinite(op.vx)&&!op.predicted?op.vx:0);node.py=op.y-(Number.isFinite(op.vy)&&!op.predicted?op.vy:0);if(typeof op.anchor==='boolean')node.anchor=op.anchor}}else if(op.type==='ropeEdit'&&Number.isInteger(op.index)&&Array.isArray(op.points)&&ropes[op.index]){const rope=ropes[op.index];if(op.points.length===rope.points.length)rope.points=op.points.map((p,i)=>({x:+p[0],y:+p[1],px:+p[0],py:+p[1],sx:+p[0],sy:+p[1],sweepAge:0,anchor:!!p[2]}))}else if(op.type==='stroke'&&Array.isArray(op.points)&&(!Number.isFinite(op.material)||op.material<=LIFE_MAX_ID)){const pts=op.points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&inside(p.x,p.y)),bs=Math.max(1,Math.min(22,op.brush||1)),r=Math.floor(bs/4),mat=op.erase?M.EMPTY:Math.max(0,Math.min(LIFE_MAX_ID,op.material|0));if(op.erase){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,bs,M.EMPTY);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,M.EMPTY,bs)}}else if(LIFE_MATERIALS.some(plant=>plant.seedId===mat)){lastSeedPlantPoint=null;for(const p of pts)plantSeedAt(p,mat,bs)}else if(op.tool==='bomb'){for(const p of pts)circle(p.x,p.y,2,M.TNT)}else if(op.tool==='heat'||op.tool==='cool'){for(const p of pts)circle(p.x,p.y,bs,op.tool==='heat'?M.FIRE:M.ICE)}else if(op.tool==='line'){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,r,mat);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,r)}}else if(pts.length){circle(pts[0].x,pts[0].y,bs,mat);for(let k=1;k<pts.length;k++)drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,bs)}}}finally{remoteApplying=false}}
 let localCursor=null;
 canvas.parentElement.addEventListener('pointermove',e=>{const p=canvasPoint(e);if(!inside(p.x,p.y))return;localCursor=p;if(!room||!multiplayer?.joined)return;multiplayer.updateCursor(p,playerColor,playerName)});
 const localCursorCanvas=document.querySelector('#localCursor'),localCursorCtx=localCursorCanvas.getContext('2d');
@@ -858,7 +891,21 @@ else window.addEventListener('resize',fitCanvasToShell);
 canvas.addEventListener('pointerleave',()=>{localCursor=null;multiplayer?.updateCursor(null,playerColor,playerName);localCursorCtx.clearRect(0,0,localCursorCanvas.width,localCursorCanvas.height)});
 document.querySelector('#playerName').value=playerName;
 const serverAddressInput=document.querySelector('#serverAddress');
-if(serverAddressInput)serverAddressInput.value=localStorage.getItem('pixelphyx-server-address')||'';
+if(serverAddressInput){
+ let savedServerAddress=localStorage.getItem('pixelphyx-server-address')||'';
+ try{
+  const parsedSaved=new URL(savedServerAddress.includes('://')?savedServerAddress:'ws://'+savedServerAddress);
+  const loopback=['localhost','127.0.0.1','[::1]'].includes(parsedSaved.hostname);
+  if(location.protocol==='https:'&&parsedSaved.protocol==='ws:'&&!loopback){
+   localStorage.removeItem('pixelphyx-server-address');
+   savedServerAddress='';
+  }
+ }catch{
+  if(savedServerAddress){localStorage.removeItem('pixelphyx-server-address');savedServerAddress=''}
+ }
+ if(!savedServerAddress&&location.protocol==='http:'&&location.host)savedServerAddress=location.host;
+ serverAddressInput.value=savedServerAddress;
+}
 document.querySelector('#playerColor').value=playerColor;
 document.querySelector('#playerName').addEventListener('change',e=>{playerName=e.target.value.trim().slice(0,20)||'Lab guest';e.target.value=playerName;localStorage.setItem('pixelphyx-player-name',playerName);multiplayer?.updateIdentity(playerName,playerColor);if(localCursor)multiplayer?.updateCursor(localCursor,playerColor,playerName)});
 document.querySelector('#playerColor').addEventListener('input',e=>{playerColor=e.target.value;localStorage.setItem('pixelphyx-player-color',playerColor);multiplayer?.updateIdentity(playerName,playerColor);if(localCursor)multiplayer?.updateCursor(localCursor,playerColor,playerName)});

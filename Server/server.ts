@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const os = require('node:os');
-const { spawn, spawnSync } = require('node:child_process');
 const WebSocket = require('ws');
 const yaml = require('js-yaml');
 const { downloadWebsite } = require('./download-website');
@@ -19,7 +18,6 @@ const settings = {
   maxPlayers: Math.max(1, Math.min(64, Number(config.server?.max_players) || 16)),
   lobbyCount: Math.max(1, Math.min(100, Number(config.server?.lobby_count) || 20)),
   name: String(config.server?.name || 'PixelPhyx Server').slice(0, 48),
-  publicAddress: String(config.server?.public_address || '').trim(),
   heartbeatMs: Math.max(5000, Number(config.network?.heartbeat_ms) || 15000),
   snapshotIntervalMs: Math.max(750, Math.min(5000, Number(config.network?.snapshot_interval_ms) || 1000)),
   ropeUpdateIntervalMs: Math.max(20, Math.min(1000, Number(config.network?.rope_update_interval_ms) || 50)),
@@ -39,108 +37,16 @@ const rooms = new Map();
 const clients = new Map();
 let nextPlayerNumber = 1;
 
-
-function findBrowser() {
-  const envPath = process.env.PIXELPHYX_BROWSER_PATH || process.env.PIXELPHYX_CHROME_PATH || process.env.CHROME_PATH;
-  const candidates = [
-    envPath && { executable: envPath, engine: process.env.PIXELPHYX_BROWSER_ENGINE || 'chromium', name: 'custom browser' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'Google/Chrome/Application/chrome.exe'), engine:'chromium', name:'Google Chrome' },
-    process.env['PROGRAMFILES(X86)'] && { executable: path.join(process.env['PROGRAMFILES(X86)'],'Google/Chrome/Application/chrome.exe'), engine:'chromium', name:'Google Chrome' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'Google/Chrome/Application/chrome.exe'), engine:'chromium', name:'Google Chrome' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'Microsoft/Edge/Application/msedge.exe'), engine:'chromium', name:'Microsoft Edge' },
-    process.env['PROGRAMFILES(X86)'] && { executable: path.join(process.env['PROGRAMFILES(X86)'],'Microsoft/Edge/Application/msedge.exe'), engine:'chromium', name:'Microsoft Edge' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'Microsoft/Edge/Application/msedge.exe'), engine:'chromium', name:'Microsoft Edge' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'BraveSoftware/Brave-Browser/Application/brave.exe'), engine:'chromium', name:'Brave' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'BraveSoftware/Brave-Browser/Application/brave.exe'), engine:'chromium', name:'Brave' },
-    process.env.LOCALAPPDATA && { executable: path.join(process.env.LOCALAPPDATA,'Vivaldi/Application/vivaldi.exe'), engine:'chromium', name:'Vivaldi' },
-    process.env.PROGRAMFILES && { executable: path.join(process.env.PROGRAMFILES,'Vivaldi/Application/vivaldi.exe'), engine:'chromium', name:'Vivaldi' },
-    { executable:'/usr/bin/google-chrome', engine:'chromium', name:'Google Chrome' },
-    { executable:'/usr/bin/chromium', engine:'chromium', name:'Chromium' },
-    { executable:'/usr/bin/chromium-browser', engine:'chromium', name:'Chromium' },
-    { executable:'/usr/bin/microsoft-edge', engine:'chromium', name:'Microsoft Edge' },
-    { executable:'/usr/bin/brave-browser', engine:'chromium', name:'Brave' },
-    { executable:'/usr/bin/firefox', engine:'firefox', name:'Firefox' },
-    { executable:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', engine:'chromium', name:'Google Chrome' },
-    { executable:'/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', engine:'chromium', name:'Microsoft Edge' },
-    { executable:'/Applications/Brave Browser.app/Contents/MacOS/Brave Browser', engine:'chromium', name:'Brave' },
-    { executable:'/Applications/Firefox.app/Contents/MacOS/firefox', engine:'firefox', name:'Firefox' }
-  ].filter(Boolean);
-  const pathBrowsers = (process.env.PATH || '').split(path.delimiter).filter(Boolean).flatMap(directory =>
-    ['chrome.exe','msedge.exe','brave.exe','vivaldi.exe','opera.exe','firefox.exe','google-chrome','chromium','chromium-browser','brave-browser','firefox'].map(file => {
-      const lower = file.toLowerCase();
-      const engine = lower.includes('firefox') ? 'firefox' : 'chromium';
-      return { executable:path.join(directory,file), engine, name:lower.includes('edge') ? 'Microsoft Edge' : lower.includes('brave') ? 'Brave' : lower.includes('vivaldi') ? 'Vivaldi' : lower.includes('opera') ? 'Opera' : lower.includes('firefox') ? 'Firefox' : lower.includes('chromium') ? 'Chromium' : 'Chrome' };
-    })
-  );
-  candidates.push(...pathBrowsers);
-  return candidates.find(candidate => fs.existsSync(candidate.executable)) || null;
-}
 function closeSimulation(name) {
   const entry = simulations.get(name);
   if (!entry) return;
   simulations.delete(name);
   Promise.resolve(entry.context.close()).catch(() => {});
-  try { fs.rmSync(entry.profile,{recursive:true,force:true}); } catch {}
+  try { fs.rmSync(entry.profile, { recursive: true, force: true }); } catch {}
 }
-async function launchSimulation(room) {
-  const detected = findBrowser();
-  if (!detected) throw new Error('No supported browser was found. Install Chrome, Edge, Brave, Vivaldi, Chromium, or Firefox. Set PIXELPHYX_BROWSER_PATH to your browser executable if it is installed elsewhere.');
-  let playwright;
-  try { playwright = require('playwright-core'); }
-  catch (error) {
-    if (error.code !== 'MODULE_NOT_FOUND') throw error;
-    console.log('Installing headless browser support (first run)...');
-    const install = spawnSync('npm', ['install','--omit=dev','--no-audit','--no-fund'], { cwd:ROOT, encoding:'utf8', windowsHide:true, shell:process.platform === 'win32' });
-    if (install.error || install.status !== 0) throw new Error('Could not install Playwright browser support: ' + (install.error?.message || install.stderr || install.stdout || 'npm install failed.'));
-    playwright = require('playwright-core');
-  }
-  const { chromium, firefox } = playwright;
-  const browserType = detected.engine === 'firefox' ? firefox : chromium;
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(),'pixelphyx-sim-'));
-  let context;
-  try {
-    context = await browserType.launchPersistentContext(profile, {
-      headless: true,
-      executablePath: detected.executable,
-      viewport: { width: 1280, height: 720 },
-      args: detected.engine === 'chromium'
-        ? ['--disable-background-networking','--disable-default-apps','--disable-extensions','--no-first-run','--no-default-browser-check']
-        : []
-    });
-    const entry = { context, profile, browser: detected.name };
-    simulations.set(room.name, entry);
-    context.on('close', () => {
-      if (simulations.get(room.name) === entry) {
-        simulations.delete(room.name);
-        const active = rooms.get(room.name);
-        if (active) {
-          for (const p of active.players.values()) {
-            const peer = clients.get(p.id);
-            if (peer) { peer.room = null; peer.approved = false; send(peer.socket,'room-left',{reason:'The server simulation stopped.'}); }
-          }
-          rooms.delete(room.name);
-          broadcastLobbies();
-        }
-      }
-      try { fs.rmSync(profile,{recursive:true,force:true}); } catch {}
-    });
-    const page = context.pages()[0] || await context.newPage();
-    const targetUrl = 'http://127.0.0.1:' + settings.port + '/?pixelphyx-sim=' + encodeURIComponent(room.simulationToken) + '&room=' + encodeURIComponent(room.name);
-    await page.goto(targetUrl, { waitUntil:'domcontentloaded', timeout:30000 });
-    for (let i=0; i<60; i++) {
-      if (room.simulationClientId) return;
-      if (rooms.get(room.name) !== room) throw new Error('Lobby closed before its simulation connected.');
-      if (context.pages().length === 0) throw new Error(detected.name + ' closed the simulation page.');
-      await new Promise(resolve => setTimeout(resolve,500));
-    }
-    throw new Error('The hidden game page did not connect within 30 seconds. Check the game WASM files and server logs.');
-  } catch (error) {
-    if (context) await context.close().catch(() => {});
-    simulations.delete(room.name);
-    try { fs.rmSync(profile,{recursive:true,force:true}); } catch {}
-    throw new Error(detected.name + ' headless startup failed: ' + error.message);
-  }
-}
+
+
+
 function serveGame(res, pathname) {
   let decoded;
   try {
@@ -322,19 +228,10 @@ function handle(client, message) {
       rooms.set(name, created); client.room = name; client.number = player.number;
       send(client.socket, 'room-joined', { room: name, isHost: true, isRoomOwner: true, number: player.number, players: roomRoster(created) });
       broadcastLobbies();
-      launchSimulation(created).catch(error => {
-        console.error('Could not start simulation for ' + name + ':', error.message);
-        send(client.socket, 'error', { message: 'Could not start the headless simulation: ' + error.message });
-        const active = rooms.get(name);
-        if (active) {
-          for (const p of active.players.values()) {
-            const peer = clients.get(p.id);
-            if (peer) { peer.room = null; peer.approved = false; send(peer.socket, 'room-left', { reason: 'Simulation startup failed.' }); }
-          }
-          rooms.delete(name);
-          broadcastLobbies();
-        }
-      });
+      // The room owner is the authoritative simulation host. Do not require
+      // a second, hidden browser process to create a lobby: that made lobby
+      // creation fail on machines without a Playwright-compatible browser.
+      // The host browser already runs the simulation and sync module.
       break;
     }
     case 'simulation-join': {
@@ -465,6 +362,7 @@ function handle(client, message) {
     default: throw new Error('Unknown server message.');
   }
 }
+
 const server = http.createServer((req, res) => {
   const pathname = (req.url || '/').split('?')[0];
   if (pathname === '/health') {
@@ -473,77 +371,93 @@ const server = http.createServer((req, res) => {
   }
   if (pathname === '/server-info') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    return res.end(JSON.stringify({ name: settings.name, port: settings.port, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount, publicAddress: settings.publicAddress }));
+    return res.end(JSON.stringify({ name: settings.name, port: settings.port, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount }));
   }
   if (fs.existsSync(path.join(WEBSITE_ROOT, 'index.html'))) return serveGame(res, pathname);
   res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
   res.end('PixelPhyx game files are not installed. Restart the server with internet access to download them.');
 });
-const wss = new WebSocket.Server({ server, path: '/pixelphyx', maxPayload: settings.maxPayloadBytes });
-wss.on('connection', socket => {
-  const client = { id: crypto.randomUUID(), socket, name: 'Lab guest', color: '#65d6ad', room: null, number: 0, approved: false };
-  clients.set(client.id, client);
-  socket.on('message', raw => {
-    try { handle(client, JSON.parse(raw.toString())); }
-    catch (error) { send(socket, 'error', { message: error.message || 'Server error.' }); }
+const relayServers = [];
+function attachRelay(serverInstance, label) {
+  const relay = new WebSocket.Server({ server: serverInstance, path: '/pixelphyx', maxPayload: settings.maxPayloadBytes });
+  relayServers.push(relay);
+    relay.on('connection', socket => {
+    const client = { id: crypto.randomUUID(), socket, name: 'Lab guest', color: '#65d6ad', room: null, number: 0, approved: false, alive: true };
+    clients.set(client.id, client);
+    socket.on('pong', () => { client.alive = true; });
+    socket.on('message', raw => {
+      client.alive = true;
+      try { handle(client, JSON.parse(raw.toString())); }
+      catch (error) { send(socket, 'error', { message: error.message || 'Server error.' }); }
+    });
+    socket.on('close', () => { removeFromRoom(client); clients.delete(client.id); });
+    socket.on('error', () => {});
+    send(socket, 'welcome', {
+      id: client.id, server: settings.name, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount,
+      network: {
+        snapshotIntervalMs: settings.snapshotIntervalMs,
+        ropeUpdateIntervalMs: settings.ropeUpdateIntervalMs,
+        cursorUpdates: settings.cursorUpdates,
+        cursorUpdateIntervalMs: settings.cursorUpdateIntervalMs,
+        predictionEnabled: settings.predictionEnabled,
+        snapshotChunkBytes: settings.snapshotChunkBytes,
+        maxSnapshotBytes: settings.maxSnapshotBytes
+      }
+    });
+    send(socket, 'lobbies', { lobbies: lobbyList() });
   });
-  socket.on('close', () => { removeFromRoom(client); clients.delete(client.id); });
-  socket.on('error', () => {});
-  send(socket, 'welcome', {
-    id: client.id, server: settings.name, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount,
-    network: {
-      snapshotIntervalMs: settings.snapshotIntervalMs,
-      ropeUpdateIntervalMs: settings.ropeUpdateIntervalMs,
-      cursorUpdates: settings.cursorUpdates,
-      cursorUpdateIntervalMs: settings.cursorUpdateIntervalMs,
-      predictionEnabled: settings.predictionEnabled,
-      snapshotChunkBytes: settings.snapshotChunkBytes,
-      maxSnapshotBytes: settings.maxSnapshotBytes
-    }
-  });
-  send(socket, 'lobbies', { lobbies: lobbyList() });
-});
+  relay.on('error', error => console.error(label + ' WebSocket error:', error.message || error));
+  return relay;
+}
+attachRelay(server, 'Local');
+// Drop connections that stopped answering so abandoned lobbies do not stay listed forever.
+// Browsers answer protocol-level pings automatically, so no client change is needed.
 const heartbeat = setInterval(() => {
-  for (const client of clients.values()) {
-    if (client.socket.readyState === WebSocket.OPEN) send(client.socket, 'ping');
+  for (const client of [...clients.values()]) {
+    if (client.socket.readyState !== WebSocket.OPEN) continue;
+    if (!client.alive) { client.socket.terminate(); continue; }
+    client.alive = false;
+    try { client.socket.ping(); } catch {}
+    send(client.socket, 'ping');
   }
 }, settings.heartbeatMs);
-wss.on('error', error => {
+server.on('error', error => {
+  console.error('');
+  console.error('  Could not start the PixelPhyx server:', error.message || error);
   if (error.code === 'EADDRINUSE') {
-    console.error('');
-    console.error('  ERROR: Port ' + settings.port + ' is already in use.');
-    console.error('  Another server or application is already listening on this port.');
-    console.error('  If PixelPhyx is already running, use that existing server window.');
-    console.error('  Otherwise, find the process with:');
-    console.error('    netstat -ano | findstr :' + settings.port);
-    console.error('  Then stop the matching process in Task Manager, or change');
-    console.error('  server.port in config.yml and update your port forwarding/client address.');
-    console.error('');
-    clearInterval(heartbeat);
-    process.exitCode = 1;
-    return;
+    console.error('  Port ' + settings.port + ' is already in use. Close the other process or change server.port in config.yml.');
   }
-  console.error('WebSocket server error:', error.message || error);
+  process.exitCode = 1;
+  clearInterval(heartbeat);
 });
-downloadWebsite(WEBSITE_ROOT).then(() => server.listen(settings.port, settings.host, () => {
+
+server.listen(settings.port, settings.host, () => {
   console.log('');
   console.log('  PixelPhyx Server');
   console.log('  ----------------');
+  console.log('  Status:     Listening');
   console.log('  Bind:       ' + settings.host);
   console.log('  Port:       ' + settings.port);
   const addresses = Object.values(os.networkInterfaces()).flat().filter(item => item && item.family === 'IPv4' && !item.internal).map(item => item.address);
   console.log('  Game:       http://localhost:' + settings.port + '/');
-  console.log('  Game:       http://localhost:' + settings.port + '/');
   console.log('  WebSocket:  ws://localhost:' + settings.port + '/pixelphyx');
-  for (const address of addresses) console.log('  LAN URL:    ws://' + address + ':' + settings.port + '/pixelphyx');
+  for (const address of addresses) console.log('  Players:    http://' + address + ':' + settings.port + '/   (open this page, then press Connect)');
   console.log('  Max players per lobby: ' + settings.maxPlayers);
   console.log('  Lobby limit: ' + settings.lobbyCount);
   console.log('');
-  console.log('  Forward TCP port ' + settings.port + ' on your router for internet access.');
+  console.log('  Friends on other networks: forward TCP port ' + settings.port + ' on your router and share http://<your public IP>:' + settings.port + '/');
   console.log('  Keep this window open while hosting.');
-})).catch(error => {
-  console.error('Could not prepare PixelPhyx website files:', error.message);
-  process.exitCode = 1;
+  console.log('');
+
+  // The relay is independent of the optional local website cache. Accept multiplayer
+  // connections first, then download/refresh the local game files in the background.
+  downloadWebsite(WEBSITE_ROOT).then(() => {
+    console.log('  Website files are ready.');
+  }).catch(error => {
+    console.error('  Website download failed; the multiplayer relay is still online.');
+    console.error('  The local game page will return HTTP 503 until the files are repaired.');
+    console.error('  ' + (error.message || error));
+  });
 });
 function shutdown() {
   clearInterval(heartbeat);

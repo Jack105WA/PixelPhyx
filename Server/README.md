@@ -1,34 +1,32 @@
 # PixelPhyx Multiplayer Server
 
-The server downloads the current game website from the main branch (Website/) into Server/Website on first startup and refreshes it when the website changes. It serves that local copy and starts one isolated headless browser session for each lobby. The hidden simulation is the authoritative room host.
+A standard self-hosted HTTP and WebSocket relay on port 3000. It serves a local copy of PixelPhyx and handles multiplayer lobbies and synchronization. It does not require Tailscale, tunnel services, TLS certificates, or firewall setup scripts.
 
 ## Start
 
-Run Start Server.bat. The launcher asks how to configure Windows Firewall before starting:
-- **Tailscale only** allows TCP connections from Tailscale's 100.64.0.0/10 address range. This is the recommended option for private Tailscale hosting.
-- **All networks** allows TCP connections from any remote address. Use this only if you intend to expose the server beyond your tailnet.
-- **Skip** leaves Windows Firewall unchanged.
+1. Install Node.js 20 or newer.
+2. Run `Start Server.bat`.
+3. Open `http://localhost:3000/` on the host computer.
+4. Other devices on the same network can open `http://HOST-LAN-IP:3000/`.
 
-Windows displays a User Account Control prompt when administrator permission is needed to create the firewall rule. The rule is reused on later launches. An internet connection is needed the first time so the server can download the website files and install Node dependencies. Website downloads are cached; unchanged files are not downloaded again.
+The hosted game page connects to `ws://HOST:3000/pixelphyx`. For internet hosting, forward TCP port 3000 on your router to the host computer and have remote players open `http://YOUR-PUBLIC-IP:3000/`.
 
-Requirements: Node.js 20+ and an installed supported browser. The browser WASM engine is precompiled by GitHub Actions on main and downloaded with the website. This PC does not need Rust, Cargo, wasm-pack, a C/C++ compiler, or a local build toolchain. The server's npm packages are installed automatically by the launcher.
+**Important:** GitHub Pages uses HTTPS, and browsers block insecure remote `ws://` connections from HTTPS pages. Players using this standard port-forwarded server should open the HTTP game address served by the host, not the GitHub Pages HTTPS page.
 
-If your browser is installed somewhere non-standard, set PIXELPHYX_BROWSER_PATH to its executable path. For an unusual browser build, set PIXELPHYX_BROWSER_ENGINE=chromium or firefox as well. The old PIXELPHYX_CHROME_PATH and CHROME_PATH variables remain supported.
+The launcher does not create or change Windows Firewall rules. If Windows blocks inbound connections, configure the firewall manually. The server does not change router or system settings.
 
-Open http://localhost:3000/ to play. The WebSocket endpoint is /pixelphyx. Creating a lobby starts a separate headless browser profile and an authenticated simulation session.
+## Multiplayer
 
-## Missing server files
+The player who creates a lobby is the authoritative simulation host and runs the simulation in their normal browser tab. The relay routes lobby membership, join approval, operations, snapshots, rope state, and cursor updates.
 
-The launcher repairs missing server files from GitHub before running Node. It always changes into its own folder and runs server.js using its absolute path, so starting the batch file from Downloads, Explorer, or another working directory does not change which server file is loaded.
+The server starts listening before refreshing its local website cache. A failed website download does not stop the WebSocket relay, but the local game page returns HTTP 503 until website files are available.
 
-## Remote players
+## Updating
 
-For Tailscale, players connect to the host's Tailscale IP address on the configured TCP port (default 3000). Both players must be signed into the same tailnet, and the tailnet's access-control policy must permit the connection. The Tailscale-only firewall option restricts inbound connections to Tailscale's address range.
-
-For public internet access, choose All networks, then forward TCP port 3000 to the hosting PC on your router. HTTPS deployments require a TLS reverse proxy and WSS.
+The launcher checks `Server/version.json` and refreshes server runtime files from the repository's `main` branch when the version changes. Missing files are repaired automatically. Existing `config.yml` files are preserved.
 
 ## Configuration
 
-Edit config.yml: server.bind, server.port, server.max_players, server.lobby_count; and network.snapshot_interval_ms, network.rope_update_interval_ms, network.cursor_updates, network.cursor_update_interval_ms, network.snapshot_chunk_bytes, network.max_snapshot_bytes, network.max_payload_bytes, network.max_buffered_bytes.
+Edit `config.yml` to change `server.bind`, `server.port`, `server.max_players`, `server.lobby_count`, and network snapshot, cursor, payload, and buffer settings.
 
-Downloaded website files are stored in Server/Website. Room state is held in memory and is not saved to disk.
+Downloaded website files are stored in `Server/Website`. Room state is held in memory and is not saved to disk. The WebSocket endpoint is `/pixelphyx`.

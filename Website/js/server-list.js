@@ -46,20 +46,19 @@ function initializeServerList() {
 
   const style = document.createElement('style');
   style.textContent = `
-    .saved-servers{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-    .saved-server{display:flex;align-items:center;gap:10px;padding:10px;background:#202b3a;border:1px solid #344357;border-radius:8px;min-width:0}
+    .saved-servers{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+    .saved-server{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--raised);border:1px solid var(--line);border-radius:var(--r-ctl);min-width:0}
     .saved-server-info{min-width:0;flex:1}
-    .saved-server-name{display:block;color:#edf3fb;font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .saved-server-address{display:block;margin-top:4px;color:#91a1b7;font:10px 'DM Mono',monospace;overflow-wrap:anywhere}
-    .saved-server-actions{display:flex;gap:5px;flex:none}
-    .saved-server-actions .btn{padding:7px 8px;font-size:10px}
-    .saved-server-actions .remove{color:#ff9999;border-color:#754044}
-    .saved-server-empty{padding:14px;text-align:center;color:#91a1b7;border:1px dashed #40516a;border-radius:8px;font-size:11px}
-    .saved-server-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding:11px;background:#111a26;border:1px solid #344357;border-radius:8px}
-    .saved-server-form label{display:block;margin-bottom:5px;color:#aebdd0;font-size:10px}
-    .saved-server-form input{width:100%;min-width:0;padding:9px;background:#0e151f;border:1px solid #344357;border-radius:7px;color:#edf3fb}
+    .saved-server-name{display:block;color:var(--text);font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .saved-server-address{display:block;margin-top:4px;color:var(--text-3);font:12px var(--font-mono);overflow-wrap:anywhere}
+    .saved-server-actions{display:flex;gap:8px;flex:none}
+    .saved-server-actions .btn{min-height:28px;padding:4px 8px;font-size:11px}
+    .saved-server-actions .remove{color:var(--danger);border-color:#e5484d59}
+    .saved-server-empty{padding:16px;text-align:center;color:var(--text-3);border:1px dashed var(--line-strong);border-radius:var(--r-ctl);font-size:12px}
+    .saved-server-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding:12px;background:var(--deep);border:1px solid var(--line);border-radius:var(--r-ctl)}
+    .saved-server-form label{display:block;margin-bottom:4px;color:var(--text-2);font-size:12px}
     .saved-server-form .address-field,.saved-server-form .form-actions{grid-column:1/-1}
-    .saved-server-form .form-actions{display:flex;justify-content:flex-end;gap:7px}
+    .saved-server-form .form-actions{display:flex;justify-content:flex-end;gap:8px}
     @media(max-width:520px){.saved-server{align-items:flex-start;flex-direction:column}.saved-server-actions{width:100%}.saved-server-actions .btn{flex:1}.saved-server-form{grid-template-columns:1fr}.saved-server-form .address-field,.saved-server-form .form-actions{grid-column:auto}}
   `;
   document.head.append(style);
@@ -68,7 +67,7 @@ function initializeServerList() {
   section.className = 'online-section';
   section.id = 'savedServerList';
   section.innerHTML = `
-    <div class="section-title"><span>Saved servers</span><button class="btn primary" id="addSavedServer" type="button" style="padding:6px 9px">+ Add server</button></div>
+    <div class="section-title"><span>Saved servers</span><button class="btn" id="addSavedServer" type="button">Add server</button></div>
     <div class="saved-servers" id="savedServers"></div>
     <form class="saved-server-form" id="savedServerForm" hidden>
       <div><label for="savedServerName">Server name</label><input id="savedServerName" maxlength="40" placeholder="My server" required></div>

@@ -37,6 +37,25 @@ fn random(seed: u32, index: usize, stream_tag: u32) -> f32 {
     (value as f32)/(u32::MAX as f32)
 }
 
+// Material classes used by displacement rules. Gases are fire (5), steam (8) and smoke (9).
+#[inline] fn is_gas(m:u8)->bool{matches!(m,5|8|9)}
+#[inline] fn is_liquid(m:u8)->bool{matches!(m,2|6|7|11)}
+#[inline] fn sinks_through_gas(m:u8)->bool{matches!(m,1|2|6|7|11|14|16|28)}
+
+/// True when `material` may trade places with the occupied cell `target`.
+/// Sand sinks through water and oil, water and acid sink through oil, every falling
+/// material sinks through gas, and non-fire gases bubble up through water and oil.
+#[inline]
+fn can_displace(material:u8,target:u8)->bool{
+    if target==0 {return true;}
+    if material==1&&matches!(target,2|6){return true;}
+    if is_gas(target)&&sinks_through_gas(material){return true;}
+    if matches!(material,8|9)&&matches!(target,2|6){return true;}
+    // Water and acid are denser than oil, so oil floats on top of them.
+    if matches!(material,2|7)&&target==6{return true;}
+    false
+}
+
 fn swap_cell(
     cells:&mut [u8], updated:&mut [u8], a:usize, b:usize,
     vx:&mut [f32], vy:&mut [f32],
@@ -46,7 +65,7 @@ fn swap_cell(
 ) {
     if a==b || a>=cells.len() || b>=cells.len() {return;}
     let material=cells[a]; let displaced=cells[b]; if material==0{return;}
-    if displaced!=0 && !(material==1&&matches!(displaced,2|6)){return;}
+    if !can_displace(material,displaced){return;}
     cells[b]=material;cells[a]=displaced;
     for values in [wet,heat,heat_inputs,fuel,burn,corrosion] {
         let value=values[a];values[a]=values[b];values[b]=value;
@@ -111,7 +130,7 @@ pub fn step_particles(
             // settling are handled by the separate material-physics pass below.
             if m==1 {
                 if let Some(to)=vertical {
-                    if to<len && cells[to]==0 && blocked[i]&2==0 && (m!=28 || random(seed,i,0x5011)<(1.0-wet[i].clamp(0.0,1.0)*0.92)) {
+                    if to<len && (cells[to]==0||is_gas(cells[to])) && blocked[i]&2==0 && (m!=28 || random(seed,i,0x5011)<(1.0-wet[i].clamp(0.0,1.0)*0.92)) {
                         swap_cell(cells,updated,i,to,vx,vy,wet,heat,heat_inputs,fuel,burn,age,corrosion,&mut moves);
                         continue;
                     }
@@ -123,7 +142,7 @@ pub fn step_particles(
                         let ny=y as isize+1;
                         if nx>=0&&nx<width as isize&&ny<height as isize {
                             let diagonal=ny as usize*width+nx as usize;
-                            if diagonal<len && cells[diagonal]==0 {
+                            if diagonal<len && (cells[diagonal]==0||is_gas(cells[diagonal])) {
                                 swap_cell(cells,updated,i,diagonal,vx,vy,wet,heat,heat_inputs,fuel,burn,age,corrosion,&mut moves);
                                 continue;
                             }
@@ -134,7 +153,7 @@ pub fn step_particles(
             }
 
             if let Some(to)=vertical {
-                if to<len&&cells[to]==0&&blocked[i]&2==0 {
+                if to<len&&can_displace(m,cells[to])&&blocked[i]&2==0 {
                     swap_cell(cells,updated,i,to,vx,vy,wet,heat,heat_inputs,fuel,burn,age,corrosion,&mut moves);
                     continue;
                 }
@@ -145,7 +164,7 @@ pub fn step_particles(
                 let ny=y as isize+dy;
                 if nx>=0&&nx<width as isize&&ny>=0&&ny<height as isize {
                     let to=ny as usize*width+nx as usize;
-                    if to<len&&cells[to]==0&&blocked[i]&4==0&&(m!=28||random(seed,i,0x5012)<(1.0-wet[i].clamp(0.0,1.0)*0.92)) {
+                    if to<len&&can_displace(m,cells[to])&&blocked[i]&4==0&&(m!=28||random(seed,i,0x5012)<(1.0-wet[i].clamp(0.0,1.0)*0.92)) {
                         swap_cell(cells,updated,i,to,vx,vy,wet,heat,heat_inputs,fuel,burn,age,corrosion,&mut moves);
                         continue;
                     }
@@ -154,7 +173,7 @@ pub fn step_particles(
                     let nx=x as isize+side;
                     if nx>=0&&nx<width as isize {
                         let to=y*width+nx as usize;
-                        if to<len&&cells[to]==0&&random(seed,i,0x51DE_2)<0.4&&blocked[i]&8==0 {
+                        if to<len&&(cells[to]==0||is_gas(cells[to]))&&random(seed,i,0x51DE_2)<0.4&&blocked[i]&8==0 {
                             swap_cell(cells,updated,i,to,vx,vy,wet,heat,heat_inputs,fuel,burn,age,corrosion,&mut moves);
                         }
                     }
@@ -175,7 +194,7 @@ pub fn step_particles(
                 let below=i+width;
                 if below>=len||blocked[i]&2!=0 {continue;}
                 let target=cells[below];
-                if target==2||target==6 {
+                if target==2||target==6||is_gas(target) {
                     swap_cell(cells,updated,i,below,vx,vy,wet,heat,heat_inputs,fuel,burn,age,corrosion,&mut moves);
                     continue;
                 }
@@ -191,7 +210,7 @@ pub fn step_particles(
                     let ny=y as isize+1;
                     if nx>=0&&nx<width as isize&&ny<height as isize {
                         let diagonal=ny as usize*width+nx as usize;
-                        if diagonal<len&&matches!(cells[diagonal],0|2|6)&&blocked[i]&4==0 {
+                        if diagonal<len&&(matches!(cells[diagonal],0|2|6)||is_gas(cells[diagonal]))&&blocked[i]&4==0 {
                             swap_cell(cells,updated,i,diagonal,vx,vy,wet,heat,heat_inputs,fuel,burn,age,corrosion,&mut moves);
                         }
                     }
@@ -200,4 +219,56 @@ pub fn step_particles(
         }
     }
     moves
+}
+
+
+#[cfg(test)]
+mod tests{
+    use super::*;
+    fn world(w:usize,h:usize)->(Vec<u8>,Vec<u8>,Vec<f32>,Vec<f32>,Vec<f32>,Vec<f32>,Vec<f32>,Vec<f32>,Vec<f32>,Vec<u16>,Vec<f32>,Vec<u8>){
+        let n=w*h;
+        (vec![0;n],vec![0;n],vec![0.0;n],vec![0.0;n],vec![0.0;n],vec![0.0;n],vec![0.0;n],vec![0.0;n],vec![0.0;n],vec![0;n],vec![0.0;n],vec![0;n])
+    }
+    #[test]
+    fn water_sinks_through_gas_column(){
+        let (w,h)=(3usize,8usize);
+        let (mut c,mut u,mut vx,mut vy,mut wet,mut heat,mut hi,mut fuel,mut burn,mut age,mut cor,bl)=world(w,h);
+        // Steam fills the column under a water cell; floor is stone.
+        for y in 0..h {c[y*w]=3;c[y*w+2]=3;}
+        c[1]=2;
+        for y in 1..h-1 {c[y*w+1]=8;}
+        c[(h-1)*w+1]=3;
+        for tick in 0..40u32 {
+            u.fill(0);
+            step_particles(&mut c,&mut u,&mut vx,&mut vy,&mut wet,&mut heat,&mut hi,&mut fuel,&mut burn,&mut age,&mut cor,&bl,w,h,1.0,tick);
+        }
+        assert_eq!(c[(h-2)*w+1],2,"water should reach the floor through steam");
+    }
+    #[test]
+    fn steam_bubbles_up_through_water(){
+        let (w,h)=(3usize,6usize);
+        let (mut c,mut u,mut vx,mut vy,mut wet,mut heat,mut hi,mut fuel,mut burn,mut age,mut cor,bl)=world(w,h);
+        for y in 0..h {c[y*w]=3;c[y*w+2]=3;}
+        for y in 0..h-1 {c[y*w+1]=2;}
+        c[(h-2)*w+1]=8;
+        c[(h-1)*w+1]=3;
+        for tick in 0..40u32 {
+            u.fill(0);
+            step_particles(&mut c,&mut u,&mut vx,&mut vy,&mut wet,&mut heat,&mut hi,&mut fuel,&mut burn,&mut age,&mut cor,&bl,w,h,1.0,tick);
+        }
+        assert_eq!(c[1],8,"steam should surface through water");
+    }
+    #[test]
+    fn oil_floats_on_water(){
+        let (w,h)=(3usize,6usize);
+        let (mut c,mut u,mut vx,mut vy,mut wet,mut heat,mut hi,mut fuel,mut burn,mut age,mut cor,bl)=world(w,h);
+        for y in 0..h {c[y*w]=3;c[y*w+2]=3;}
+        c[1]=2; c[w+1]=2; c[2*w+1]=6; c[3*w+1]=6; c[(h-1)*w+1]=3;
+        for tick in 0..60u32 {
+            u.fill(0);
+            step_particles(&mut c,&mut u,&mut vx,&mut vy,&mut wet,&mut heat,&mut hi,&mut fuel,&mut burn,&mut age,&mut cor,&bl,w,h,1.0,tick);
+        }
+        assert_eq!(c[(h-2)*w+1],2,"water should settle under the oil");
+        assert_eq!(c[(h-5)*w+1],6,"oil should end on top");
+    }
 }
