@@ -156,7 +156,6 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Removed automatic firewall setup from the launcher and deleted the firewall helper.
 - Removed Playwright and LocalTunnel production dependencies; server updater version is 1.4.3.
 - Standard HTTP/WebSocket listener remains on port 3000. Runtime and two-device verification are pending.
-<<<<<<< HEAD
 
 
 ## 2026-12-07 — Gas/liquid displacement
@@ -164,5 +163,9 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 ## 2026-12-07 — Multiplayer connection
 - Status: NEEDS IMPROVEMENT. Relay protocol verified with a Node two-client test; real two-device test pending.
-=======
->>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
+
+
+## 2026-12-08 — GitHub Pages deployment repair
+
+- Removed unresolved Git merge-conflict markers from `Website/js/main.ts` and `Website/js/main.js`, which caused TypeScript compilation to fail before Pages artifact creation.
+- Pages deployment status remains NEEDS IMPROVEMENT until the new Actions run completes successfully.
