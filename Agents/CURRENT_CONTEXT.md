@@ -244,3 +244,9 @@ No application source code was changed in this documentation bootstrap.
 - The Pages workflow was failing before site assembly because `Website/js/main.ts` contained unresolved Git merge-conflict markers. The paired browser runtime `Website/js/main.js` also contained the markers.
 - Resolved the conflicting sections using the existing `HEAD` versions, preserving the current UI icons, standard server-address handling, and connection-label behavior. Kept the TypeScript and JavaScript runtime files aligned.
 - Pages build and deployment verification is pending the next Actions run.
+
+
+## 2026-12-08 — Server source merge-conflict cleanup
+
+- The next Pages run exposed additional unresolved merge-conflict markers in `Server/server.ts`; the paired `Server/server.js` contained the same markers.
+- Resolved using the current `HEAD` side, preserving the relay's dead-connection heartbeat and pong tracking. Pages TypeScript compilation and deployment still require a successful Actions run for verification.
