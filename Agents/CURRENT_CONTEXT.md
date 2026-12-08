@@ -228,6 +228,7 @@ No application source code was changed in this documentation bootstrap.
 - Updated the server updater version to 1.4.3 so existing installations refresh.
 - Existing saved server addresses are no longer silently cleared based on page protocol.
 - Runtime and two-device network verification remain pending.
+<<<<<<< HEAD
 
 
 ## 2026-12-07 — UI redesign, gas displacement, multiplayer connection fixes
@@ -237,3 +238,5 @@ No application source code was changed in this documentation bootstrap.
 - Server 1.4.4: protocol-level ping/pong drops dead connections; console prints the player URL.
 - UI (`Website/index.html`, `main.ts/js`, `server-list.ts/js`): token-based graphite stylesheet, one purple accent, pixel font for titles only, color swatches for materials, one line-icon set for tools, keycap shortcuts, connection label.
 - Verified: node integration test (create, join, approve, snapshot, strokes), before/after browser physics test. Not verified: live Windows server, mobile layout, offline `file://`.
+=======
+>>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac

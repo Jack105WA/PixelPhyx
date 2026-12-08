@@ -166,8 +166,11 @@
 - Removed Windows Firewall setup prompts and deleted the firewall helper script.
 - Removed obsolete Playwright and LocalTunnel dependencies and updated the server version to 1.4.3.
 - Preserved manually saved server addresses in the browser client.
+<<<<<<< HEAD
 
 ## 2026-12-07
 - Gas displacement and oil layering in Rust grid physics.
 - Multiplayer address handling, identity on join, server liveness (1.4.4).
 - UI redesign to graphite tokens, swatches, line icons, keycaps.
+=======
+>>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac

@@ -1,4 +1,8 @@
 {
+<<<<<<< HEAD
   "version": "1.4.4",
+=======
+  "version": "1.4.3",
+>>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
   "channel": "main"
 }

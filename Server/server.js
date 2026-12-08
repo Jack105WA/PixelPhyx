@@ -382,11 +382,17 @@ function attachRelay(serverInstance, label) {
   const relay = new WebSocket.Server({ server: serverInstance, path: '/pixelphyx', maxPayload: settings.maxPayloadBytes });
   relayServers.push(relay);
     relay.on('connection', socket => {
+<<<<<<< HEAD
     const client = { id: crypto.randomUUID(), socket, name: 'Lab guest', color: '#65d6ad', room: null, number: 0, approved: false, alive: true };
     clients.set(client.id, client);
     socket.on('pong', () => { client.alive = true; });
     socket.on('message', raw => {
       client.alive = true;
+=======
+    const client = { id: crypto.randomUUID(), socket, name: 'Lab guest', color: '#65d6ad', room: null, number: 0, approved: false };
+    clients.set(client.id, client);
+    socket.on('message', raw => {
+>>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
       try { handle(client, JSON.parse(raw.toString())); }
       catch (error) { send(socket, 'error', { message: error.message || 'Server error.' }); }
     });
@@ -410,8 +416,11 @@ function attachRelay(serverInstance, label) {
   return relay;
 }
 attachRelay(server, 'Local');
+<<<<<<< HEAD
 // Drop connections that stopped answering so abandoned lobbies do not stay listed forever.
 // Browsers answer protocol-level pings automatically, so no client change is needed.
+=======
+>>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
 const heartbeat = setInterval(() => {
   for (const client of [...clients.values()]) {
     if (client.socket.readyState !== WebSocket.OPEN) continue;
