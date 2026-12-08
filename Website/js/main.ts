@@ -65,13 +65,8 @@ let activeStrokeMeta=null,lastStrokePublishAt=0,lastPublishedStrokePoint=0;
 let ropes=[],room='',playerId='guest-'+Math.random().toString(36).slice(2,9),playerName=localStorage.getItem('pixelphyx-player-name')||'Lab guest',remoteApplying=false,lastRemoteWorldAt=0,lastCursorWrite=0,lastWorldPublish=0,remoteCursors={},remoteCursorTargets={},multiplayer=null,playerColor=localStorage.getItem('pixelphyx-player-color')||'#65d6ad';
 const idx=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&x<W&&y>=0&&y<H,at=(x,y)=>inside(x,y)?cells[idx(x,y)]:M.STONE;
 function log(message){if(typeof message==='string'&&message)console.info('[PixelPhyx]',message)}
-<<<<<<< HEAD
 function setConnection(state,label){const el=document.querySelector('#connection');el.className='status '+state;const text=label?label.charAt(0)+label.slice(1).toLowerCase():(state==='online'?'Online':'Offline');const t=document.querySelector('#connectionLabel');if(t)t.textContent=text;el.title=text}
 const toolDefs=[['draw','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>','Draw'],['rope','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18c6 0 2-6 6-6s-1-6 4-6"/></svg>','Rope'],['grab','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>','Grab'],['leafblower','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>','Leafblower']];
-=======
-function setConnection(state){const el=document.querySelector('#connection');el.className='status '+state}
-const toolDefs=[['draw','✎','Draw'],['rope','⌁','Rope'],['grab','✋','Grab'],['leafblower','➤','Leafblower']];
->>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
 const toolsEl=document.querySelector('#tools');
 toolDefs.forEach(([id,icon,name])=>{const b=document.createElement('button');b.className='tool'+(id==='draw'?' active':'');const image='<span class="ico" aria-hidden="true">'+icon+'</span>';b.innerHTML=image+'<span>'+name+'</span>';b.onclick=()=>selectTool(id,b);toolsEl.append(b)});
 function selectTool(id,button){tool=id;document.querySelectorAll('.tool').forEach(b=>b.classList.remove('active'));button.classList.add('active');if(id==='grab')log('Grab tool selected — drag a rope point to pull it.');if(id==='rope')log('Rope tool selected — drag to create; right-click a rope to delete it.');if(id==='leafblower')log('Leafblower selected — drag to aim and blow particles in that direction.');}
@@ -739,11 +734,7 @@ let stopLobbyGallery=null;
 async function openLobbyGallery(){
  updateCurrentRoomUI();
  openModal('roomModal');
-<<<<<<< HEAD
  document.querySelector('#lobbyGallery').innerHTML='<div class="lobby-empty">Enter a server address, then connect.</div>';
-=======
- document.querySelector('#lobbyGallery').innerHTML='<div class="lobby-empty">Enter a secure Tailscale HTTPS address or a local server address, then connect.</div>';
->>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
  document.querySelector('#lobbyCapacity').textContent='Not connected';
 }
 async function connectToEnteredServer(){
@@ -758,7 +749,6 @@ async function connectToEnteredServer(){
  try{
   const parsed=new URL(address);
   if(!['ws:','wss:'].includes(parsed.protocol))throw new Error();
-<<<<<<< HEAD
   if(location.protocol==='https:'&&parsed.protocol==='ws:'&&!['localhost','127.0.0.1','[::1]'].includes(parsed.hostname)){
    const target='http://'+parsed.host+'/';
    if(confirm('This page is secure (HTTPS), so the browser blocks connections to a plain ws:// server.\n\nOpen the game from the server instead?\n'+target))location.href=target;
@@ -766,20 +756,12 @@ async function connectToEnteredServer(){
   }
 
   // Secure WebSocket addresses use standard HTTPS port 443 unless a port is explicitly included.
-=======
-  // Secure WebSocket addresses use standard HTTPS port 443 unless a port is explicitly included.
-  // The direct Tailscale TLS listener prints its nonstandard port (3443) explicitly.
->>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
   if(!parsed.port)parsed.port=parsed.protocol==='wss:'?'443':'3000';
   parsed.pathname='';
   parsed.search='';
   parsed.hash='';
   address=parsed.origin;
-<<<<<<< HEAD
  }catch{alert('Enter a server address, for example 192.168.1.25:3000');input.focus();return}
-=======
- }catch{alert('Enter a server address, for example https://device.tailnet.ts.net:3443, https://your-tunnel.loca.lt, or 192.168.1.25:3000');input.focus();return}
->>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
  const previous=localStorage.getItem('pixelphyx-server-address')||'';
  if(previous!==address&&multiplayer){await multiplayer.disconnect();multiplayer=null;multiplayerLoading=null}
  localStorage.setItem('pixelphyx-server-address',address);
@@ -887,11 +869,7 @@ function renderPlayers(people){
   d.append(av,nm,you);el.append(d);
  }
 }
-<<<<<<< HEAD
 function applyOperation(op){if(!op||remoteApplying)return;lastOperationAppliedAt=performance.now();remoteApplying=true;try{if(op.type==='clear'){cells.fill(0);particleVariation.fill(0);particleVelocityX.fill(0);particleVelocityY.fill(0);airborneParticles.length=0;resetMaterialState(N);ropes=[]}else if(op.type==='ropeDelete'&&typeof op.ropeId==='string'){ropes=ropes.filter(r=>r.id!==op.ropeId)}else if(op.type==='canvasSize'&&CANVAS_SIZES[op.size]){resizeCanvas(op.size)}else if(op.type==='settings'){if(typeof op.canvasSize==='string'&&CANVAS_SIZES[op.canvasSize])resizeCanvas(op.canvasSize);if(Number.isFinite(op.speed)){speed=op.speed;document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×'}if(Number.isFinite(op.gravity)){gravity=op.gravity;document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×'}if(Number.isFinite(op.ambient)){ambient=op.ambient;updateTemperature()}}else if(op.type==='simulation'&&typeof op.running==='boolean'){running=op.running;document.querySelector('#play').textContent=running?'Pause':'Resume';}else if(op.type==='simulationStep'){if(multiplayer?.isHost&&!running){tick();rebuildCellInterpolation();cellRenderAlpha=0}}else if(op.type==='rope'&&op.a&&op.b){const a=op.a,b=op.b,id=String(op.ropeId||newRopeId());if(!ropes.some(r=>r.id===id))createRope(a,b,id)}else if(op.type==='ropeNode'&&typeof op.ropeId==='string'&&Number.isInteger(op.nodeIndex)&&Number.isFinite(op.x)&&Number.isFinite(op.y)){const rope=ropes.find(r=>r.id===op.ropeId),node=rope?.points[op.nodeIndex];if(node){node.ox=node.x;node.oy=node.y;node.dragMoved=true;node.x=op.x;node.y=op.y;node.px=op.x-(Number.isFinite(op.vx)&&!op.predicted?op.vx:0);node.py=op.y-(Number.isFinite(op.vy)&&!op.predicted?op.vy:0);if(typeof op.anchor==='boolean')node.anchor=op.anchor}}else if(op.type==='ropeEdit'&&Number.isInteger(op.index)&&Array.isArray(op.points)&&ropes[op.index]){const rope=ropes[op.index];if(op.points.length===rope.points.length)rope.points=op.points.map((p,i)=>({x:+p[0],y:+p[1],px:+p[0],py:+p[1],sx:+p[0],sy:+p[1],sweepAge:0,anchor:!!p[2]}))}else if(op.type==='stroke'&&Array.isArray(op.points)&&(!Number.isFinite(op.material)||op.material<=LIFE_MAX_ID)){const pts=op.points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&inside(p.x,p.y)),bs=Math.max(1,Math.min(22,op.brush||1)),r=Math.floor(bs/4),mat=op.erase?M.EMPTY:Math.max(0,Math.min(LIFE_MAX_ID,op.material|0));if(op.erase){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,bs,M.EMPTY);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,M.EMPTY,bs)}}else if(LIFE_MATERIALS.some(plant=>plant.seedId===mat)){lastSeedPlantPoint=null;for(const p of pts)plantSeedAt(p,mat,bs)}else if(op.tool==='bomb'){for(const p of pts)circle(p.x,p.y,2,M.TNT)}else if(op.tool==='heat'||op.tool==='cool'){for(const p of pts)circle(p.x,p.y,bs,op.tool==='heat'?M.FIRE:M.ICE)}else if(op.tool==='line'){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,r,mat);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,r)}}else if(pts.length){circle(pts[0].x,pts[0].y,bs,mat);for(let k=1;k<pts.length;k++)drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,bs)}}}finally{remoteApplying=false}}
-=======
-function applyOperation(op){if(!op||remoteApplying)return;lastOperationAppliedAt=performance.now();remoteApplying=true;try{if(op.type==='clear'){cells.fill(0);particleVariation.fill(0);particleVelocityX.fill(0);particleVelocityY.fill(0);airborneParticles.length=0;resetMaterialState(N);ropes=[]}else if(op.type==='ropeDelete'&&typeof op.ropeId==='string'){ropes=ropes.filter(r=>r.id!==op.ropeId)}else if(op.type==='canvasSize'&&CANVAS_SIZES[op.size]){resizeCanvas(op.size)}else if(op.type==='settings'){if(typeof op.canvasSize==='string'&&CANVAS_SIZES[op.canvasSize])resizeCanvas(op.canvasSize);if(Number.isFinite(op.speed)){speed=op.speed;document.querySelector('#speed').value=speed;document.querySelector('#speedOut').textContent=speed+'×'}if(Number.isFinite(op.gravity)){gravity=op.gravity;document.querySelector('#gravity').value=Math.round(gravity*10);document.querySelector('#gravityOut').textContent=gravity.toFixed(1)+'×';document.querySelector('#gravityRead').textContent=gravity.toFixed(1)+'×'}if(Number.isFinite(op.ambient)){ambient=op.ambient;updateTemperature()}}else if(op.type==='simulation'&&typeof op.running==='boolean'){running=op.running;document.querySelector('#play').textContent=running?'Ⅱ Pause':'▶ Resume';}else if(op.type==='simulationStep'){if(multiplayer?.isHost&&!running){tick();rebuildCellInterpolation();cellRenderAlpha=0}}else if(op.type==='rope'&&op.a&&op.b){const a=op.a,b=op.b,id=String(op.ropeId||newRopeId());if(!ropes.some(r=>r.id===id))createRope(a,b,id)}else if(op.type==='ropeNode'&&typeof op.ropeId==='string'&&Number.isInteger(op.nodeIndex)&&Number.isFinite(op.x)&&Number.isFinite(op.y)){const rope=ropes.find(r=>r.id===op.ropeId),node=rope?.points[op.nodeIndex];if(node){node.ox=node.x;node.oy=node.y;node.dragMoved=true;node.x=op.x;node.y=op.y;node.px=op.x-(Number.isFinite(op.vx)&&!op.predicted?op.vx:0);node.py=op.y-(Number.isFinite(op.vy)&&!op.predicted?op.vy:0);if(typeof op.anchor==='boolean')node.anchor=op.anchor}}else if(op.type==='ropeEdit'&&Number.isInteger(op.index)&&Array.isArray(op.points)&&ropes[op.index]){const rope=ropes[op.index];if(op.points.length===rope.points.length)rope.points=op.points.map((p,i)=>({x:+p[0],y:+p[1],px:+p[0],py:+p[1],sx:+p[0],sy:+p[1],sweepAge:0,anchor:!!p[2]}))}else if(op.type==='stroke'&&Array.isArray(op.points)&&(!Number.isFinite(op.material)||op.material<=LIFE_MAX_ID)){const pts=op.points.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&inside(p.x,p.y)),bs=Math.max(1,Math.min(22,op.brush||1)),r=Math.floor(bs/4),mat=op.erase?M.EMPTY:Math.max(0,Math.min(LIFE_MAX_ID,op.material|0));if(op.erase){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,bs,M.EMPTY);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,M.EMPTY,bs)}}else if(LIFE_MATERIALS.some(plant=>plant.seedId===mat)){lastSeedPlantPoint=null;for(const p of pts)plantSeedAt(p,mat,bs)}else if(op.tool==='bomb'){for(const p of pts)circle(p.x,p.y,2,M.TNT)}else if(op.tool==='heat'||op.tool==='cool'){for(const p of pts)circle(p.x,p.y,bs,op.tool==='heat'?M.FIRE:M.ICE)}else if(op.tool==='line'){for(let k=0;k<pts.length;k++){if(k===0)circle(pts[k].x,pts[k].y,r,mat);else drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,r)}}else if(pts.length){circle(pts[0].x,pts[0].y,bs,mat);for(let k=1;k<pts.length;k++)drawLine(pts[k-1].x,pts[k-1].y,pts[k].x,pts[k].y,mat,bs)}}}finally{remoteApplying=false}}
->>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
 let localCursor=null;
 canvas.parentElement.addEventListener('pointermove',e=>{const p=canvasPoint(e);if(!inside(p.x,p.y))return;localCursor=p;if(!room||!multiplayer?.joined)return;multiplayer.updateCursor(p,playerColor,playerName)});
 const localCursorCanvas=document.querySelector('#localCursor'),localCursorCtx=localCursorCanvas.getContext('2d');
@@ -925,10 +903,7 @@ if(serverAddressInput){
  }catch{
   if(savedServerAddress){localStorage.removeItem('pixelphyx-server-address');savedServerAddress=''}
  }
-<<<<<<< HEAD
  if(!savedServerAddress&&location.protocol==='http:'&&location.host)savedServerAddress=location.host;
-=======
->>>>>>> 17db0918bab094bf1d98db8a0898275a5cb35eac
  serverAddressInput.value=savedServerAddress;
 }
 document.querySelector('#playerColor').value=playerColor;
