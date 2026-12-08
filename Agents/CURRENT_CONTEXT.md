@@ -243,7 +243,7 @@ No application source code was changed in this documentation bootstrap.
 
 - The Pages workflow was failing before site assembly because `Website/js/main.ts` contained unresolved Git merge-conflict markers. The paired browser runtime `Website/js/main.js` also contained the markers.
 - Resolved the conflicting sections using the existing `HEAD` versions, preserving the current UI icons, standard server-address handling, and connection-label behavior. Kept the TypeScript and JavaScript runtime files aligned.
-- Pages build and deployment verification is pending the next Actions run.
+- GitHub Pages build and deployment succeeded in Actions run 48005517791 for commit 403d5f1aae7e1e3eeebefc54861a94dd54bed33a. TypeScript compilation, browser JavaScript validation, artifact assembly, upload, and deployment all passed.
 
 
 ## 2026-12-08 — Server source merge-conflict cleanup
