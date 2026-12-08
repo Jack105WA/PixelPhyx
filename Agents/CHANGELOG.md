@@ -176,3 +176,5 @@
 ## 2026-12-08
 - Fixed GitHub Pages build failure by resolving merge-conflict markers in the website TypeScript source and paired JavaScript runtime.
 - Cleaned the same conflict markers from the affected agent documentation.
+
+- Follow-up: removed merge-conflict markers from the paired server TypeScript/JavaScript files after the Pages compile step identified them.
