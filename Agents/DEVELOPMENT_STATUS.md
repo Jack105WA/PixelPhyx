@@ -169,3 +169,9 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Removed unresolved Git merge-conflict markers from `Website/js/main.ts` and `Website/js/main.js`, which caused TypeScript compilation to fail before Pages artifact creation.
 - Pages deployment status remains NEEDS IMPROVEMENT until the new Actions run completes successfully.
+
+
+## 2026-12-08 — Server source merge-conflict cleanup
+
+- Removed unresolved merge-conflict markers from `Server/server.ts` and `Server/server.js`. The selected implementation retains protocol-level WebSocket ping/pong heartbeat handling.
+- GitHub Pages deployment remains NEEDS IMPROVEMENT until Actions succeeds end-to-end.
