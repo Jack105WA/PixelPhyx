@@ -300,3 +300,10 @@ No application source code was changed in this documentation bootstrap.
 - No simulation engine, WASM API, network protocol, or multiplayer authority changes were made.
 - GitHub Pages TypeScript compilation, browser JavaScript validation, and deployment succeeded. The offline build workflow also regenerated `Offline/offline.html` with the same visibility-aware scheduler. Real-browser tab-switch/performance profiling remains outstanding.
 
+
+## 2026-12-13 — Multiplayer smoothness and input release follow-up
+
+- Full-world snapshot frequency is now capped to a minimum 2500 ms on the relay. This clamp is in server code so existing installations with an older `config.yml` cannot override it with a 1000 ms setting. Browser-side pacing is 2500 ms for small/medium worlds, 3000 ms for large worlds, and 3500 ms above 100,000 cells. Stroke operations remain reliable and immediate.
+- `Website/js/main.ts` and `.js` now handle pointerup/pointercancel at the window level and clear active input on window blur. This prevents drawing from remaining active when a mouse/touch release occurs outside the canvas or focus leaves the window.
+- `Server/server.ts` and `.js` now redirect missing HTML page navigations to `/`. Missing static asset requests remain 404 to avoid serving `index.html` as JavaScript, CSS, or WASM.
+- Server updater version is 1.4.6. Static inspection only; live host/client tests and actual performance profiling still need to be run.
