@@ -140,3 +140,11 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - When PixelPhyx is opened from the relay's own HTTP page, the WebSocket endpoint is always derived from that page's origin. A previously saved remote address must not override the host page.
 - Saved server addresses are used from HTTPS-hosted pages, where a separate WSS endpoint must be configured. This prevents stale localStorage values from silently sending the server-hosted game to an old host.
 - Connection errors include the attempted WebSocket URL and a direct server-availability hint.
+
+## Background-tab scheduling and resume
+
+- The browser animation loop is suspended on `visibilitychange` when the document becomes hidden. This prevents hidden-tab CPU/GPU work from continuously advancing the simulation and rendering full frames.
+- When the page becomes visible again, the frame clock, FPS sample, and interpolation accumulator are reset before one fresh render and normal scheduling resumes. Time spent in a background tab is intentionally not simulated, avoiding a catch-up burst.
+- The elapsed-time clamp is 100 ms and the existing eight-step per-frame ceiling remains as a secondary safeguard against unusually long foreground stalls.
+- This affects browser scheduling only; Rust/WASM simulation, multiplayer authority, and serialized world state are unchanged.
+
