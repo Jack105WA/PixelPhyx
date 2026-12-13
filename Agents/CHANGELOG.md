@@ -202,3 +202,11 @@
 - Fixed stale saved server addresses overriding the PixelPhyx relay origin when the game is opened from the relay's own HTTP page.
 - Kept saved-address behavior for HTTPS-hosted pages and improved connection failure diagnostics to include the attempted WebSocket endpoint.
 - Updated the TypeScript source and paired browser JavaScript runtime. Live multiplayer verification remains pending.
+
+
+## 2026-12-13 — Remove Start Server toggle
+
+- Replaced the Start Server / Stop Server toggle with a Create Lobby action.
+- Creating a lobby now only creates a room; it no longer doubles as a server-stop control. Players leave through the dedicated Leave server action.
+- Updated Website/index.html and the paired Website/js/main.ts / main.js runtime files.
+- Static source checks confirm the old Start Server label and Stop Server toggle are gone. Live host/client synchronization still requires testing against a running relay.
