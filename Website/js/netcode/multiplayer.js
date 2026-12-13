@@ -5,13 +5,15 @@ const [{ createServerSync }, { createServerRooms }] = await Promise.all([
 ]);
 
 function serverAddress() {
+  // The relay's own HTTP page is authoritative; ignore stale saved addresses.
+  if (location.protocol === 'http:' && location.host) return 'ws://' + location.host + '/pixelphyx';
+
+  // HTTPS-hosted pages need an explicitly saved relay address.
   const saved = (localStorage.getItem('pixelphyx-server-address') || '').trim();
   if (saved) {
     const base = /^wss?:\/\//i.test(saved) ? saved : 'ws://' + saved.replace(/^https?:\/\//i, '');
     return base.replace(/\/+$/, '').replace(/\/pixelphyx$/, '') + '/pixelphyx';
   }
-  // The page was served by a PixelPhyx relay (http://host:port/): use that same origin.
-  if (location.protocol === 'http:' && location.host) return 'ws://' + location.host + '/pixelphyx';
   const host = location.hostname;
   const local = !host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith('.local');
   // A public HTTPS site (such as GitHub Pages) has no relay on port 3000. Browsers allow
@@ -146,7 +148,7 @@ function createClient() {
           if (wasConnected) client.emit('disconnected', { cause: 'disconnectByServer' });
           if (!settled) { settled = true; clearTimeout(timeout); reject(new Error('Could not connect to ' + url)); }
         });
-        socket.addEventListener('error', () => { if (!settled) { settled = true; clearTimeout(timeout); reject(new Error('Could not connect. Check the server address, firewall, and port forwarding.')); } });
+        socket.addEventListener('error', () => { if (!settled) { settled = true; clearTimeout(timeout); reject(new Error('Could not connect to ' + url + '. Make sure the PixelPhyx server is running and reachable. If you opened the game from the server, reload that server-hosted page and try again.')); } });
       }).finally(() => { connectPromise = null; });
       return connectPromise;
     },

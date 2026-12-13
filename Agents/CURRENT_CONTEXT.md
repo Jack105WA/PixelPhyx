@@ -267,3 +267,11 @@ No application source code was changed in this documentation bootstrap.
 - The browser remains authoritative for the room simulation, while the configured WebSocket relay handles room membership and message routing.
 - Important limitation: Start Server starts a PixelPhyx multiplayer room, not the Node.js relay process. The relay must already be running and reachable. A static GitHub Pages page cannot spawn a Node process or bind a public listening socket.
 - Source changes are in Website/index.html, Website/js/main.ts, and Website/js/main.js. A live two-browser test is still required.
+
+
+## 2026-12-13 — Multiplayer connection address correction
+
+- Fixed address selection in both multiplayer transport source/runtime files. When opened from a PixelPhyx server's HTTP page, the browser now always connects to that same host and port, even if localStorage contains an old saved server address.
+- HTTPS-hosted pages continue to use the saved server address, with the existing localhost fallback for local development.
+- Connection failures now report the exact WebSocket URL being attempted and explain that the relay must be running/reachable.
+- This restores the original same-origin server-hosted workflow; it does not make GitHub Pages itself a WebSocket server. Live server and two-browser verification remain required.

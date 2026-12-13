@@ -195,3 +195,10 @@
 - Stopping leaves the hosted room and resets the room/player UI. The button is disabled for players who joined someone else's room.
 - This does not start the Node.js WebSocket relay; that process must already be running and reachable. Static GitHub Pages cannot launch it.
 - Updated Website/index.html and paired Website/js/main.ts / main.js sources. Runtime two-browser verification remains pending.
+
+
+## 2026-12-13 — Restore same-origin multiplayer connection
+
+- Fixed stale saved server addresses overriding the PixelPhyx relay origin when the game is opened from the relay's own HTTP page.
+- Kept saved-address behavior for HTTPS-hosted pages and improved connection failure diagnostics to include the attempted WebSocket endpoint.
+- Updated the TypeScript source and paired browser JavaScript runtime. Live multiplayer verification remains pending.

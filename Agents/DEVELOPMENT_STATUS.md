@@ -182,3 +182,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Multiplayer UI now exposes a Start Server / Stop Server toggle tied to the room host state. Starting creates a relay room; stopping leaves it. A joined client cannot start another room until leaving.
 - The browser tab remains the authoritative simulation host. This UI does not launch the Node.js relay process; a running reachable relay remains required.
 - Status remains NEEDS IMPROVEMENT until a real two-browser host/join/sync/stop test passes.
+
+
+## 2026-12-13 — Multiplayer connection address correction
+
+- Status remains NEEDS IMPROVEMENT pending live host/client verification.
+- Same-origin HTTP hosting now takes priority over stale saved addresses; HTTPS pages continue to use the saved relay address.
+- Connection errors expose the attempted endpoint. Files: `Website/js/netcode/multiplayer.ts`, `.js`.

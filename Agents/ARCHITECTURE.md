@@ -133,3 +133,10 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - The multiplayer dialog's Start Server button creates a room through the configured WebSocket relay. The browser tab that creates the room is the authoritative simulation host.
 - While hosting, the same control becomes Stop Server and leaves the room, releasing its relay-side room state. When joined as a client, the control is disabled and the separate Leave server action remains available.
 - This control does not launch the Node.js relay process. A reachable relay must already be running; a static GitHub Pages page cannot open a listening server socket or spawn a Node.js process.
+
+
+## Multiplayer connection address recovery
+
+- When PixelPhyx is opened from the relay's own HTTP page, the WebSocket endpoint is always derived from that page's origin. A previously saved remote address must not override the host page.
+- Saved server addresses are used from HTTPS-hosted pages, where a separate WSS endpoint must be configured. This prevents stale localStorage values from silently sending the server-hosted game to an old host.
+- Connection errors include the attempted WebSocket URL and a direct server-availability hint.
