@@ -175,3 +175,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Removed unresolved merge-conflict markers from `Server/server.ts` and `Server/server.js`. The selected implementation retains protocol-level WebSocket ping/pong heartbeat handling.
 - GitHub Pages deployment succeeded in Actions run 48005517791 for commit 403d5f1aae7e1e3eeebefc54861a94dd54bed33a.
+
+
+## 2026-12-12 — Multiplayer Start/Stop control
+
+- Multiplayer UI now exposes a Start Server / Stop Server toggle tied to the room host state. Starting creates a relay room; stopping leaves it. A joined client cannot start another room until leaving.
+- The browser tab remains the authoritative simulation host. This UI does not launch the Node.js relay process; a running reachable relay remains required.
+- Status remains NEEDS IMPROVEMENT until a real two-browser host/join/sync/stop test passes.

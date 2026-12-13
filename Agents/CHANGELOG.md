@@ -186,3 +186,12 @@
 - Resolved stale conflict markers in Server/version.json and the generated Offline/offline.html metadata header.
 - Updated Website/js/main.ts and Website/js/main.js so the world, interpolation, and cursor layers share a centered 16:9 viewport fitted against a 1920×1080 base. The simulation grid dimensions remain unchanged by display resizing.
 - Static source changes only. TypeScript compilation, offline regeneration, browser resizing/input tests, and multiplayer host/client tests have not been run. The standalone relay is not removed by this change.
+
+
+## 2026-12-12 — Multiplayer Start/Stop server control
+
+- Renamed the room creation action to Start Server and made it a host-aware toggle.
+- Starting connects to the configured relay and creates a room with the current browser as the authoritative simulation host. The button remains in the multiplayer dialog and changes to Stop Server.
+- Stopping leaves the hosted room and resets the room/player UI. The button is disabled for players who joined someone else's room.
+- This does not start the Node.js WebSocket relay; that process must already be running and reachable. Static GitHub Pages cannot launch it.
+- Updated Website/index.html and paired Website/js/main.ts / main.js sources. Runtime two-browser verification remains pending.

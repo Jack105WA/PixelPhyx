@@ -126,3 +126,10 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - The main runtime renders moving grid particles on a separate interpolation canvas between simulation ticks. Their authoritative material and per-cell state remain at the destination grid index while the visual position is interpolated from source to destination.
 - Erasing must therefore test the brush segment against each particle's current interpolated position, not only paint empty grid cells. `eraseSegment` performs the WASM grid erase, clears matching destination cells and parallel material/velocity/color state, then rebuilds `movingParticles`, `moveByDestination`, `movingDestinations`, and pending snapshot movement entries from the surviving grid state.
 - Local pointer samples are connected into erase segments, and remote erase strokes use the same segment path. This prevents gaps between pointer events and stale interpolation overlays from restoring deleted pixels.
+
+
+## Multiplayer Start/Stop control
+
+- The multiplayer dialog's Start Server button creates a room through the configured WebSocket relay. The browser tab that creates the room is the authoritative simulation host.
+- While hosting, the same control becomes Stop Server and leaves the room, releasing its relay-side room state. When joined as a client, the control is disabled and the separate Leave server action remains available.
+- This control does not launch the Node.js relay process. A reachable relay must already be running; a static GitHub Pages page cannot open a listening server socket or spawn a Node.js process.

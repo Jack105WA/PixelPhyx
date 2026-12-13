@@ -687,6 +687,12 @@ function updateCurrentRoomUI(){
  if(!section||!code)return;
  code.textContent=room||'Not connected';
  section.hidden=!room;
+ const toggle=document.querySelector('#createLobby');
+ if(toggle){
+  if(room&&multiplayer?.isHost){toggle.textContent='Stop Server';toggle.disabled=false}
+  else if(room){toggle.textContent='In Server';toggle.disabled=true}
+  else{toggle.textContent='Start Server';toggle.disabled=false}
+ }
 }
 document.querySelector('#copyRoomCode').onclick=async()=>{
  if(!room)return;
@@ -701,34 +707,57 @@ document.querySelector('#copyRoomCode').onclick=async()=>{
   setTimeout(()=>{button.title='Copy room code';button.setAttribute('aria-label','Copy room code')},1200);
  }catch(error){log('Could not copy room code: '+error.message)}
 };
+async function stopCurrentServer(){
+ const wasHost=!!multiplayer?.isHost;
+ await multiplayer?.leaveRoom();
+ room='';
+ pendingJoinRequests.clear();renderJoinRequests();updateCurrentRoomUI();
+ document.querySelector('#roomLabel').textContent='Local session';
+ document.querySelector('#playerCount').textContent='0 online';
+ log(wasHost?'Stopped your server. Your local experiment is still open.':'Left the server. Your local experiment is still open.');
+}
 const leaveRoomButton=document.querySelector('#leaveRoom');if(leaveRoomButton)leaveRoomButton.onclick=async()=>{
  const button=document.querySelector('#leaveRoom');button.disabled=true;
- try{
-  await multiplayer?.leaveRoom();
-  room='';
-  pendingJoinRequests.clear();renderJoinRequests();updateCurrentRoomUI();
-  document.querySelector('#roomLabel').textContent='Local session';
-  document.querySelector('#playerCount').textContent='0 online';
-  log('Left the server. Your local experiment is still open.');
- }catch(error){log('Could not leave server: '+error.message)}
+ try{await stopCurrentServer()}
+ catch(error){log('Could not leave server: '+error.message)}
  finally{button.disabled=false}
 };
 document.querySelector('#join').onclick=()=>requestAndJoinRoom(document.querySelector('#roomCode').value);
-document.querySelector('#createLobby').onclick=async()=>{
- const button=document.querySelector('#createLobby');button.disabled=true;button.textContent='Creating…';
+async function handleCreateLobby(){
+ const button=document.querySelector('#createLobby');
+ if(!button||button.disabled)return;
+ button.disabled=true;
  try{
+  if(room&&multiplayer?.isHost){
+   button.textContent='Stopping…';
+   await stopCurrentServer();
+   return;
+  }
+  if(room)throw new Error('Leave the server you joined before starting your own.');
+  button.textContent='Starting…';
+  log('Start Server clicked. Connecting to multiplayer relay…');
   await connectLocalServer();
-  
   room=await multiplayer.createLobby({name:playerName,color:playerColor});
   renderJoinRequests();
   document.querySelector('#roomLabel').textContent='Room '+room;
   document.querySelector('#roomCode').value=room;
   updateCurrentRoomUI();
-  closeOnlineModal(document.querySelector('#roomModal'));
-  log('Created server '+room+' — you are the host'+' using local server relay');
- }catch(error){alert(error.message);log('Server creation failed: '+error.message)}
- finally{button.disabled=false;button.textContent='+ Create server'}
-};
+  log('Server '+room+' is running. You are the host.');
+ }catch(error){
+  alert('Could not start or stop server: '+(error?.message||String(error)));
+  log('Server action failed: '+(error?.message||String(error)));
+ }finally{
+  button.disabled=false;
+  updateCurrentRoomUI();
+ }
+}
+document.addEventListener('click',event=>{
+ const target=event.target instanceof Element?event.target.closest('#createLobby'):null;
+ if(!target)return;
+ event.preventDefault();
+ event.stopPropagation();
+ handleCreateLobby();
+},true);
 
 let stopLobbyGallery=null;
 async function openLobbyGallery(){

@@ -258,3 +258,12 @@ No application source code was changed in this documentation bootstrap.
 - Server/version.json and the offline HTML metadata header also had stale conflict markers; both are now syntactically clean.
 - Online canvas display layers now use one centered 16:9 viewport fitted to the available shell, using 1920×1080 as the design base. Internal simulation grid resolution is not modified by CSS resizing.
 - Multiplayer still uses the self-hosted WebSocket relay. Replacing it with browser-hosted peer-to-peer rooms requires a signaling service and a complete transport/room lifecycle rewrite; it has not been implemented or verified in this change.
+
+
+## 2026-12-12 — Multiplayer Start/Stop control
+
+- The Online dialog now labels room hosting as Start Server. When the current browser is the room host, the same button changes to Stop Server and leaves the room when clicked.
+- Players who joined another host see the control disabled as In Server; they can still use Leave server.
+- The browser remains authoritative for the room simulation, while the configured WebSocket relay handles room membership and message routing.
+- Important limitation: Start Server starts a PixelPhyx multiplayer room, not the Node.js relay process. The relay must already be running and reachable. A static GitHub Pages page cannot spawn a Node process or bind a public listening socket.
+- Source changes are in Website/index.html, Website/js/main.ts, and Website/js/main.js. A live two-browser test is still required.
