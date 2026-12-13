@@ -47,7 +47,18 @@ function closeSimulation(name) {
 
 
 
-function serveGame(res, pathname) {
+function respondNotFound(req, res, pathname) {
+  const acceptsPage = req.method === 'GET' && /text\\/html/i.test(req.headers.accept || '') &&
+    pathname !== '/' && pathname !== '/index.html';
+  if (acceptsPage) {
+    res.writeHead(302, { location: '/', 'cache-control': 'no-store' });
+    return res.end();
+  }
+  res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+  return res.end('Not found');
+}
+
+function serveGame(req, res, pathname) {
   let decoded;
   try {
     decoded = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
@@ -80,8 +91,7 @@ function serveGame(res, pathname) {
   // Resolve symlinks too, preventing files inside Website from escaping its root.
   fs.realpath(file, (realpathError, realFile) => {
     if (realpathError || (realFile !== root && !realFile.startsWith(root + path.sep))) {
-      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
-      return res.end('Not found');
+      return respondNotFound(req, res, pathname);
     }
     fs.stat(realFile, (statError, stat) => {
       if (statError || !stat.isFile()) {
@@ -373,7 +383,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     return res.end(JSON.stringify({ name: settings.name, port: settings.port, maxPlayers: settings.maxPlayers, lobbyCount: settings.lobbyCount }));
   }
-  if (fs.existsSync(path.join(WEBSITE_ROOT, 'index.html'))) return serveGame(res, pathname);
+  if (fs.existsSync(path.join(WEBSITE_ROOT, 'index.html'))) return serveGame(req, res, pathname);
   res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
   res.end('PixelPhyx game files are not installed. Restart the server with internet access to download them.');
 });
