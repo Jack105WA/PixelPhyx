@@ -291,3 +291,12 @@ No application source code was changed in this documentation bootstrap.
 - The launcher updater's required-file list included `Start Server.bat`, causing it to download itself from raw.githubusercontent.com while already running. This produced the reported 404 after README.md installed.
 - Removed the launcher from its own remote repair list and bumped the server version to 1.4.5.
 - The current server launcher and README contain no firewall rule creation or firewall setup steps; Windows Firewall is left unchanged.
+
+## 2026-12-13 — Background-tab performance fix
+
+- Updated `Website/js/main.ts` and `Website/js/main.js` so the animation loop stops scheduling frames while the document is hidden.
+- On return, the runtime resets frame timing, FPS sampling, and interpolation accumulation, renders once, then resumes normal frame scheduling. It does not attempt to simulate time spent in the background.
+- Reduced the maximum foreground frame delta from 250 ms to 100 ms; the existing eight-step catch-up bound remains.
+- No simulation engine, WASM API, network protocol, or multiplayer authority changes were made.
+- Automated build and real-browser performance verification are still required.
+
