@@ -197,3 +197,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Replaced the Start Server / Stop Server toggle with Create Lobby; Leave server is now the only room-exit action.
 - The self-hosted WebSocket relay remains required. GitHub Pages cannot host the multiplayer socket itself.
 - Static source checks confirm the paired TypeScript/JavaScript files use the same lobby flow; live network verification remains outstanding.
+
+
+## 2026-12-13 — Server updater 404 repair
+
+- Fixed the repair loop's self-download of `Start Server.bat`, which caused a 404 immediately after README.md was installed.
+- Bumped Server/version.json to 1.4.5 to trigger the repair on existing installs.
+- Current launcher and README contain no automatic Windows Firewall setup. Server networking still requires users to configure access themselves if Windows blocks inbound traffic.
