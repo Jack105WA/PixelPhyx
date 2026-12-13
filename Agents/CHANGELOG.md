@@ -224,3 +224,11 @@
 - Removed background catch-up work and reduced the foreground elapsed-time clamp from 250 ms to 100 ms. Kept the existing bounded eight-step simulation limit.
 - Updated the paired Website TypeScript and JavaScript runtime files. Browser profiling, tab-switch stress testing, and offline bundle regeneration/deployment remain to be verified.
 
+
+## 2026-12-13 — Multiplayer responsiveness, input release, and HTTP fallback
+
+- Reduced full-world snapshot traffic by enforcing a 2500 ms minimum relay interval and using 2500/3000/3500 ms browser pacing based on world size. Reliable stroke events remain immediate.
+- Moved pointer-up and pointer-cancel handling to the window and added blur cleanup, fixing the case where releasing outside the canvas could leave drawing active.
+- Added a local-server fallback redirect to `/` for missing HTML navigation routes; missing static assets continue returning HTTP 404.
+- Updated paired `Website/js/main.ts` and `Website/js/main.js`, paired `Server/server.ts` and `Server/server.js`, `Server/config.yml`, and `Server/version.json` (1.4.6).
+- Live two-browser synchronization, stop-drawing behavior, and frame-time profiling remain unverified.
