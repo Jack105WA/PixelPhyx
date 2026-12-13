@@ -275,3 +275,12 @@ No application source code was changed in this documentation bootstrap.
 - HTTPS-hosted pages continue to use the saved server address, with the existing localhost fallback for local development.
 - Connection failures now report the exact WebSocket URL being attempted and explain that the relay must be running/reachable.
 - This restores the original same-origin server-hosted workflow; it does not make GitHub Pages itself a WebSocket server. Live server and two-browser verification remain required.
+
+
+## 2026-12-13 — Multiplayer lobby control cleanup
+
+- Replaced the Online dialog's Start Server / Stop Server toggle with a Create Lobby action.
+- The room creator remains the authoritative simulation host. The separate Leave server action handles leaving or stopping the room.
+- Updated Website/index.html and the paired Website/js/main.ts / main.js runtime files, plus multiplayer architecture/status/changelog documentation.
+- The existing self-hosted WebSocket relay remains required. Players on a LAN should open the host's HTTP server URL; GitHub Pages alone cannot accept WebSocket connections.
+- Static source consistency checks passed. A live two-browser lobby, approval, snapshot, and stroke test remains outstanding.
