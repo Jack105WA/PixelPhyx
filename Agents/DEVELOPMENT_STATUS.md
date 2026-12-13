@@ -209,5 +209,5 @@ Update this table after each meaningful implementation or test. Do not promote a
 
 - Core app orchestration: remains NEEDS IMPROVEMENT; hidden-tab scheduling now suspends RAF, simulation, and rendering, then resumes with clean timing and no background catch-up burst.
 - Relevant files: `Website/js/main.ts`, `Website/js/main.js`.
-- Verification pending: TypeScript compilation, browser JS syntax check, Pages deployment, offline regeneration, and real-browser tab-switch/performance profiling. Do not mark performance completed until measured.
+- Verification: GitHub Pages TypeScript compilation, browser JavaScript validation, and deployment succeeded; the offline edition regenerated successfully and contains the visibility-aware scheduler. Real-browser tab-switch/performance profiling remains pending. Do not mark performance completed until measured.
 
