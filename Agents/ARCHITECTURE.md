@@ -148,3 +148,10 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - The elapsed-time clamp is 100 ms and the existing eight-step per-frame ceiling remains as a secondary safeguard against unusually long foreground stalls.
 - This affects browser scheduling only; Rust/WASM simulation, multiplayer authority, and serialized world state are unchanged.
 
+
+## Multiplayer snapshot pacing and pointer release
+
+- Full-world snapshots are corrective synchronization, not the live drawing transport. Drawing strokes continue to travel immediately through the reliable stroke event path.
+- The relay enforces a minimum 2500 ms interval for full-world snapshots (up to the existing 5000 ms ceiling), reducing repeated world serialization, compression, and large chunk bursts. The browser uses slower pacing for larger grids: 2500 ms for small/medium, 3000 ms for large, and 3500 ms above 100,000 cells.
+- Pointer release and cancellation are observed at the window level, not only on the canvas wrapper. Losing window focus also clears active drawing/rope/leafblower input state, preventing a stroke from remaining active when the pointer is released outside the canvas or browser window.
+- Missing browser-page routes on the local HTTP server redirect to `/` only for HTML navigations. Missing scripts, stylesheets, WASM, and other asset requests retain a real 404 so the browser does not receive the game HTML in place of an asset.
