@@ -211,3 +211,11 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Relevant files: `Website/js/main.ts`, `Website/js/main.js`.
 - Verification: GitHub Pages TypeScript compilation, browser JavaScript validation, and deployment succeeded; the offline edition regenerated successfully and contains the visibility-aware scheduler. Real-browser tab-switch/performance profiling remains pending. Do not mark performance completed until measured.
 
+
+## 2026-12-13 — Multiplayer responsiveness and stuck drawing
+
+- Multiplayer remains NEEDS IMPROVEMENT pending live two-client testing.
+- Reduced repeated full-world synchronization: relay snapshots now have a 2500 ms minimum, while the browser uses 2500/3000/3500 ms pacing based on world size. Reliable drawing strokes remain immediate.
+- Moved pointer release/cancel handling to `window` and added a window-focus-loss cleanup so drawing cannot remain active after releasing outside the canvas or switching away.
+- Local HTTP server redirects missing HTML page routes to `/`, while missing asset requests still return 404.
+- Server updater version: 1.4.6. Static source inspection only; actual frame-time profiling and live multiplayer draw/stop tests remain outstanding.
