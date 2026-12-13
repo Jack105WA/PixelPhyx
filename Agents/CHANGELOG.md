@@ -210,3 +210,10 @@
 - Creating a lobby now only creates a room; it no longer doubles as a server-stop control. Players leave through the dedicated Leave server action.
 - Updated Website/index.html and the paired Website/js/main.ts / main.js runtime files.
 - Static source checks confirm the old Start Server label and Stop Server toggle are gone. Live host/client synchronization still requires testing against a running relay.
+
+
+## 2026-12-13 — Server updater repair and firewall setup removal
+
+- Fixed the server launcher updater returning 404 after installing README.md. It attempted to download `Start Server.bat` while that same launcher was already running; the launcher is no longer included in its own remote repair list.
+- Bumped the server version to 1.4.5 so existing installations detect the update.
+- Confirmed the current launcher and server README do not create Windows Firewall rules; no `netsh advfirewall` or `New-NetFirewallRule` setup remains in the searched server sources.
