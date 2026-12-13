@@ -877,12 +877,18 @@ const cursorNamesCanvas=document.querySelector('#cursorNames'),cursorNamesCtx=cu
 const canvasShell=document.querySelector('#canvasShell');
 const canvasLayers=[canvas,particleInterpolationCanvas,localCursorCanvas,cursorNamesCanvas];
 function fitCanvasToShell(){
+ const bounds=canvasShell.getBoundingClientRect();
+ const availableWidth=Math.max(1,bounds.width);
+ const availableHeight=Math.max(1,bounds.height);
+ const scale=Math.min(availableWidth/1920,availableHeight/1080);
+ const displayWidth=Math.max(1,Math.floor(1920*scale));
+ const displayHeight=Math.max(1,Math.floor(1080*scale));
  for(const layer of canvasLayers){
-  layer.style.left='0';
-  layer.style.top='0';
-  layer.style.transform='none';
-  layer.style.width='100%';
-  layer.style.height='100%';
+  layer.style.left='50%';
+  layer.style.top='50%';
+  layer.style.transform='translate(-50%,-50%)';
+  layer.style.width=displayWidth+'px';
+  layer.style.height=displayHeight+'px';
  }
 }
 fitCanvasToShell();

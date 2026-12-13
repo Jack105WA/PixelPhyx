@@ -250,3 +250,11 @@ No application source code was changed in this documentation bootstrap.
 
 - The next Pages run exposed additional unresolved merge-conflict markers in `Server/server.ts`; the paired `Server/server.js` contained the same markers.
 - Resolved using the current `HEAD` side, preserving the relay's dead-connection heartbeat and pong tracking. Pages TypeScript compilation and deployment still require a successful Actions run for verification.
+
+
+## 2026-12-12 — Canvas and merge-conflict follow-up
+
+- The multiplayer dialog in Website/index.html had unresolved merge-conflict markers. The current main-branch dialog variant is retained and the markers are removed.
+- Server/version.json and the offline HTML metadata header also had stale conflict markers; both are now syntactically clean.
+- Online canvas display layers now use one centered 16:9 viewport fitted to the available shell, using 1920×1080 as the design base. Internal simulation grid resolution is not modified by CSS resizing.
+- Multiplayer still uses the self-hosted WebSocket relay. Replacing it with browser-hosted peer-to-peer rooms requires a signaling service and a complete transport/room lifecycle rewrite; it has not been implemented or verified in this change.

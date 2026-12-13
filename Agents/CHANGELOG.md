@@ -178,3 +178,11 @@
 - Cleaned the same conflict markers from the affected agent documentation.
 
 - Follow-up: removed merge-conflict markers from the paired server TypeScript/JavaScript files after the Pages compile step identified them.
+
+
+## 2026-12-12 — Multiplayer markup conflict cleanup and fixed canvas viewport
+
+- Removed unresolved merge-conflict markers from the multiplayer dialog in Website/index.html and selected the current main-branch dialog variant.
+- Resolved stale conflict markers in Server/version.json and the generated Offline/offline.html metadata header.
+- Updated Website/js/main.ts and Website/js/main.js so the world, interpolation, and cursor layers share a centered 16:9 viewport fitted against a 1920×1080 base. The simulation grid dimensions remain unchanged by display resizing.
+- Static source changes only. TypeScript compilation, offline regeneration, browser resizing/input tests, and multiplayer host/client tests have not been run. The standalone relay is not removed by this change.
