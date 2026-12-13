@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="pixelphyx-offline-build" content="40a211bec293f72b">
+<meta name="pixelphyx-offline-build" content="5f238801823b2b09">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#10151e">
@@ -1224,12 +1224,18 @@ function render(){
 }
 const SIMULATION_HZ=60,SIMULATION_STEP=1000/SIMULATION_HZ,MAX_STEPS_PER_FRAME=8;
 let fpsAt=performance.now(),fpsCount=0,lastFrameAt=performance.now(),simulationAccumulator=0;
+let frameRequestId=0,pageVisible=!document.hidden;
 const fpsHud=document.querySelector('#fpsHud');
- function loop(now){
-  fpsCount++;
-  if(now-fpsAt>=500){if(fpsHud)fpsHud.textContent=Math.round(fpsCount*1000/(now-fpsAt))+' FPS';fpsCount=0;fpsAt=now;}
-  if(now-lastAirTemperatureUpdate>=250){lastAirTemperatureUpdate=now;updateCurrentAirTemperature()}
-  const elapsed=Math.min(250,Math.max(0,now-lastFrameAt));lastFrameAt=now;
+function scheduleLoop(){
+ if(pageVisible&&!frameRequestId)frameRequestId=requestAnimationFrame(loop);
+}
+function loop(now){
+ frameRequestId=0;
+ if(!pageVisible||document.hidden)return;
+ fpsCount++;
+ if(now-fpsAt>=500){if(fpsHud)fpsHud.textContent=Math.round(fpsCount*1000/(now-fpsAt))+' FPS';fpsCount=0;fpsAt=now;}
+ if(now-lastAirTemperatureUpdate>=250){lastAirTemperatureUpdate=now;updateCurrentAirTemperature()}
+ const elapsed=Math.min(100,Math.max(0,now-lastFrameAt));lastFrameAt=now;
  // Multiplayer uses a single authoritative simulation: only the host advances physics.
  // Clients render host snapshots and apply local edits optimistically until the host confirms them.
  if(running){simulationAccumulator+=elapsed*speed;let steps=0;while(simulationAccumulator>=SIMULATION_STEP&&steps<MAX_STEPS_PER_FRAME){tick();rebuildCellInterpolation();simulationAccumulator-=SIMULATION_STEP;steps++}}
@@ -1241,9 +1247,25 @@ const fpsHud=document.querySelector('#fpsHud');
   if(now-lastWorldPublish>=syncInterval){lastWorldPublish=now;multiplayer.publishWorld(serialize())}
   if(now-lastRopePublish>=network.ropeUpdateIntervalMs){lastRopePublish=now;multiplayer.publishRopes(ropes.map(r=>({id:r.id,points:r.points.map(p=>[p.x,p.y,!!p.anchor])})))}
  }
- render();requestAnimationFrame(loop);
+ render();scheduleLoop();
 }
-requestAnimationFrame(loop);
+document.addEventListener('visibilitychange',()=>{
+ pageVisible=!document.hidden;
+ if(!pageVisible){
+  if(frameRequestId)cancelAnimationFrame(frameRequestId);
+  frameRequestId=0;
+  return;
+ }
+ // Do not simulate time spent in a background tab. Resume from a fresh frame.
+ lastFrameAt=performance.now();
+ fpsAt=lastFrameAt;
+ fpsCount=0;
+ simulationAccumulator=0;
+ cellRenderAlpha=0;
+ render();
+ scheduleLoop();
+});
+scheduleLoop();
 
 function formatTemperature(c){const value=temperatureUnit==='F'?c*9/5+32:c;return Math.round(value)+'°'+temperatureUnit}
 function updateTemperature(){const slider=document.querySelector('#temperatureControl');document.querySelector('#tempOut').textContent=formatTemperature(ambient);slider.min=temperatureUnit==='F'?-148:-100;slider.max=temperatureUnit==='F'?2192:1200;slider.step=1;slider.value=temperatureUnit==='F'?Math.round(ambient*9/5+32):ambient;document.querySelector('#temperatureUnit').textContent='°'+temperatureUnit;document.querySelector('#temperatureUnit').title='Switch temperature units';updateCurrentAirTemperature()}
