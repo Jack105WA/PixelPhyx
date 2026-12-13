@@ -30,3 +30,8 @@ The launcher checks `Server/version.json` and refreshes server runtime files fro
 Edit `config.yml` to change `server.bind`, `server.port`, `server.max_players`, `server.lobby_count`, and network snapshot, cursor, payload, and buffer settings.
 
 Downloaded website files are stored in `Server/Website`. Room state is held in memory and is not saved to disk. The WebSocket endpoint is `/pixelphyx`.
+
+
+Unknown page URLs opened in a browser are redirected to the server's game page (`/`). Missing asset files still return HTTP 404 so broken JavaScript, CSS, and WASM resources are not silently replaced with HTML.
+
+Full-world corrective snapshots are paced no faster than every 2.5 seconds to reduce network and serialization overhead. Player drawing strokes continue to synchronize immediately through the multiplayer event channel.
