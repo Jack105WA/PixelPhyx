@@ -217,3 +217,10 @@
 - Fixed the server launcher updater returning 404 after installing README.md. It attempted to download `Start Server.bat` while that same launcher was already running; the launcher is no longer included in its own remote repair list.
 - Bumped the server version to 1.4.5 so existing installations detect the update.
 - Confirmed the current launcher and server README do not create Windows Firewall rules; no `netsh advfirewall` or `New-NetFirewallRule` setup remains in the searched server sources.
+
+## 2026-12-13 — Background-tab performance
+
+- Suspended the animation/simulation loop while the document is hidden and restart it with a reset frame clock and interpolation accumulator when visible.
+- Removed background catch-up work and reduced the foreground elapsed-time clamp from 250 ms to 100 ms. Kept the existing bounded eight-step simulation limit.
+- Updated the paired Website TypeScript and JavaScript runtime files. Browser profiling, tab-switch stress testing, and offline bundle regeneration/deployment remain to be verified.
+
