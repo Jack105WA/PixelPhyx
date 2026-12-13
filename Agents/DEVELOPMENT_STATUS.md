@@ -204,3 +204,10 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Fixed the repair loop's self-download of `Start Server.bat`, which caused a 404 immediately after README.md was installed.
 - Bumped Server/version.json to 1.4.5 to trigger the repair on existing installs.
 - Current launcher and README contain no automatic Windows Firewall setup. Server networking still requires users to configure access themselves if Windows blocks inbound traffic.
+
+## 2026-12-13 — Background-tab performance
+
+- Core app orchestration: remains NEEDS IMPROVEMENT; hidden-tab scheduling now suspends RAF, simulation, and rendering, then resumes with clean timing and no background catch-up burst.
+- Relevant files: `Website/js/main.ts`, `Website/js/main.js`.
+- Verification pending: TypeScript compilation, browser JS syntax check, Pages deployment, offline regeneration, and real-browser tab-switch/performance profiling. Do not mark performance completed until measured.
+
