@@ -189,3 +189,11 @@ Update this table after each meaningful implementation or test. Do not promote a
 - Status remains NEEDS IMPROVEMENT pending live host/client verification.
 - Same-origin HTTP hosting now takes priority over stale saved addresses; HTTPS pages continue to use the saved relay address.
 - Connection errors expose the attempted endpoint. Files: `Website/js/netcode/multiplayer.ts`, `.js`.
+
+
+## 2026-12-13 — Multiplayer lobby control cleanup
+
+- Multiplayer remains NEEDS IMPROVEMENT pending live two-client testing.
+- Replaced the Start Server / Stop Server toggle with Create Lobby; Leave server is now the only room-exit action.
+- The self-hosted WebSocket relay remains required. GitHub Pages cannot host the multiplayer socket itself.
+- Static source checks confirm the paired TypeScript/JavaScript files use the same lobby flow; live network verification remains outstanding.
