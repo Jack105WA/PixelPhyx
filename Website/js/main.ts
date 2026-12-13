@@ -689,9 +689,8 @@ function updateCurrentRoomUI(){
  section.hidden=!room;
  const toggle=document.querySelector('#createLobby');
  if(toggle){
-  if(room&&multiplayer?.isHost){toggle.textContent='Stop Server';toggle.disabled=false}
-  else if(room){toggle.textContent='In Server';toggle.disabled=true}
-  else{toggle.textContent='Start Server';toggle.disabled=false}
+  if(room){toggle.textContent='In Lobby';toggle.disabled=true}
+  else{toggle.textContent='Create Lobby';toggle.disabled=false}
  }
 }
 document.querySelector('#copyRoomCode').onclick=async()=>{
@@ -728,24 +727,19 @@ async function handleCreateLobby(){
  if(!button||button.disabled)return;
  button.disabled=true;
  try{
-  if(room&&multiplayer?.isHost){
-   button.textContent='Stopping…';
-   await stopCurrentServer();
-   return;
-  }
-  if(room)throw new Error('Leave the server you joined before starting your own.');
-  button.textContent='Starting…';
-  log('Start Server clicked. Connecting to multiplayer relay…');
+  if(room)throw new Error('Leave your current lobby before creating another.');
+  button.textContent='Creating…';
+  log('Creating lobby. Connecting to multiplayer server…');
   await connectLocalServer();
   room=await multiplayer.createLobby({name:playerName,color:playerColor});
   renderJoinRequests();
   document.querySelector('#roomLabel').textContent='Room '+room;
   document.querySelector('#roomCode').value=room;
   updateCurrentRoomUI();
-  log('Server '+room+' is running. You are the host.');
+  log('Lobby '+room+' created. You are the host.');
  }catch(error){
-  alert('Could not start or stop server: '+(error?.message||String(error)));
-  log('Server action failed: '+(error?.message||String(error)));
+  alert('Could not create lobby: '+(error?.message||String(error)));
+  log('Lobby creation failed: '+(error?.message||String(error)));
  }finally{
   button.disabled=false;
   updateCurrentRoomUI();
