@@ -128,11 +128,11 @@ The Rust renderer derives a small brightness variation from each cell's index an
 - Local pointer samples are connected into erase segments, and remote erase strokes use the same segment path. This prevents gaps between pointer events and stale interpolation overlays from restoring deleted pixels.
 
 
-## Multiplayer Start/Stop control
+## Multiplayer lobby controls
 
-- The multiplayer dialog's Start Server button creates a room through the configured WebSocket relay. The browser tab that creates the room is the authoritative simulation host.
-- While hosting, the same control becomes Stop Server and leaves the room, releasing its relay-side room state. When joined as a client, the control is disabled and the separate Leave server action remains available.
-- This control does not launch the Node.js relay process. A reachable relay must already be running; a static GitHub Pages page cannot open a listening server socket or spawn a Node.js process.
+- The multiplayer dialog's Create Lobby button connects to the configured WebSocket relay if needed, then creates a room. The browser tab that creates the room is the authoritative simulation host.
+- The create control is disabled while already in a room. Leaving is handled only by the separate Leave server action; creating a lobby never doubles as a stop-server command.
+- The control does not launch the Node.js relay process. A reachable relay must already be running. The recommended LAN workflow is for players to open the host's HTTP server address so the page and WebSocket endpoint share the same origin.
 
 
 ## Multiplayer connection address recovery
