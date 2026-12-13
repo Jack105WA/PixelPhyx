@@ -19,7 +19,7 @@ const settings = {
   lobbyCount: Math.max(1, Math.min(100, Number(config.server?.lobby_count) || 20)),
   name: String(config.server?.name || 'PixelPhyx Server').slice(0, 48),
   heartbeatMs: Math.max(5000, Number(config.network?.heartbeat_ms) || 15000),
-  snapshotIntervalMs: Math.max(750, Math.min(5000, Number(config.network?.snapshot_interval_ms) || 1000)),
+  snapshotIntervalMs: Math.max(2500, Math.min(5000, Number(config.network?.snapshot_interval_ms) || 2500)),
   ropeUpdateIntervalMs: Math.max(20, Math.min(1000, Number(config.network?.rope_update_interval_ms) || 50)),
   cursorUpdates: config.network?.cursor_updates !== false,
   cursorUpdateIntervalMs: Math.max(20, Math.min(500, Number(config.network?.cursor_update_interval_ms) || 40)),
@@ -48,7 +48,7 @@ function closeSimulation(name) {
 
 
 function respondNotFound(req, res, pathname) {
-  const acceptsPage = req.method === 'GET' && /text\\/html/i.test(req.headers.accept || '') &&
+  const acceptsPage = req.method === 'GET' && String(req.headers.accept || '').includes('text/html') &&
     pathname !== '/' && pathname !== '/index.html';
   if (acceptsPage) {
     res.writeHead(302, { location: '/', 'cache-control': 'no-store' });
