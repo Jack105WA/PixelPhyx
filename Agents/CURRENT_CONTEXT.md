@@ -298,5 +298,5 @@ No application source code was changed in this documentation bootstrap.
 - On return, the runtime resets frame timing, FPS sampling, and interpolation accumulation, renders once, then resumes normal frame scheduling. It does not attempt to simulate time spent in the background.
 - Reduced the maximum foreground frame delta from 250 ms to 100 ms; the existing eight-step catch-up bound remains.
 - No simulation engine, WASM API, network protocol, or multiplayer authority changes were made.
-- Automated build and real-browser performance verification are still required.
+- GitHub Pages TypeScript compilation, browser JavaScript validation, and deployment succeeded. The offline build workflow also regenerated `Offline/offline.html` with the same visibility-aware scheduler. Real-browser tab-switch/performance profiling remains outstanding.
 
