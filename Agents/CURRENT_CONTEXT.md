@@ -284,3 +284,10 @@ No application source code was changed in this documentation bootstrap.
 - Updated Website/index.html and the paired Website/js/main.ts / main.js runtime files, plus multiplayer architecture/status/changelog documentation.
 - The existing self-hosted WebSocket relay remains required. Players on a LAN should open the host's HTTP server URL; GitHub Pages alone cannot accept WebSocket connections.
 - Static source consistency checks passed. A live two-browser lobby, approval, snapshot, and stroke test remains outstanding.
+
+
+## 2026-12-13 — Server updater and firewall cleanup follow-up
+
+- The launcher updater's required-file list included `Start Server.bat`, causing it to download itself from raw.githubusercontent.com while already running. This produced the reported 404 after README.md installed.
+- Removed the launcher from its own remote repair list and bumped the server version to 1.4.5.
+- The current server launcher and README contain no firewall rule creation or firewall setup steps; Windows Firewall is left unchanged.
